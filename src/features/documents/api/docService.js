@@ -245,6 +245,33 @@ export async function restoreMyDocument(documentId) {
   return apiFetch(`/documents/trash/${documentId}/restore`, { method: 'POST' });
 }
 
+/**
+ * Menghapus permanen dokumen milik user sendiri yang berada di trash.
+ * @param {string} documentId
+ * @returns {Promise<object>} Status penghapusan permanen
+ */
+export async function hardDeleteMyDocument(documentId) {
+  return apiFetch(`/documents/trash/${documentId}`, { method: 'DELETE' });
+}
+
+/**
+ * Membuka atau mengunduh PDF dokumen lewat presigned URL backend.
+ * Dipakai untuk menggantikan `window.open(rawStorageKey)` karena key Backblaze privat.
+ *
+ * @param {string} documentId
+ * @param {'view'|'download'} [purpose='view']
+ * @returns {Promise<string|null>} URL presigned yang dibuka, atau null bila gagal
+ */
+export async function openDocumentFile(documentId, purpose = 'view') {
+  const res = await getDocumentFile(documentId, purpose);
+  const signedUrl = res?.data?.url;
+  if (!signedUrl) {
+    throw new Error('URL dokumen tidak tersedia.');
+  }
+  window.open(signedUrl, '_blank', 'noopener,noreferrer');
+  return signedUrl;
+}
+
 // NOTE: Admin endpoints (`/admin/trash/*`) sudah dihapus dari user feature
 // karena pollution arsitektural — admin functionality tidak boleh ada di
 // user-facing feature. Kalau perlu admin trash management di masa depan,

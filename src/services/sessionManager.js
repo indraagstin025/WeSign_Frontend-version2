@@ -90,9 +90,13 @@ export const hasSessionHint = () => {
 
 export const getCsrfToken = () => csrfToken;
 
-export const setCsrfToken = (token) => {
+export const setCsrfToken = (token, { broadcastUpdate = false } = {}) => {
   if (typeof token === "string" && token.length > 0) {
+    const changed = csrfToken !== token;
     csrfToken = token;
+    if (broadcastUpdate && changed) {
+      broadcast({ type: "csrf-updated", csrfToken: token });
+    }
     return;
   }
   if (token === null || token === undefined) {
@@ -213,6 +217,11 @@ const handleChannelMessage = (event) => {
   const message = event.data;
   if (!message || typeof message !== "object") return;
 
+  if (message.type === "csrf-updated") {
+    setCsrfToken(message.csrfToken);
+    return;
+  }
+
   if (message.type === "refreshed") {
     setCsrfToken(message.csrfToken);
     if (message.metadata) {
@@ -286,7 +295,7 @@ const fetchCsrfFromMe = async () => {
     const data = payload?.data;
     if (!data) return null;
 
-    setCsrfToken(data.csrfToken);
+    setCsrfToken(data.csrfToken, { broadcastUpdate: true });
     updateSessionMetadata(data);
     return data.csrfToken || null;
   } catch {
@@ -372,7 +381,7 @@ const performRefresh = async ({ allowDuringLogout = false } = {}) => {
     }
 
     const data = payload?.data || {};
-    setCsrfToken(data.csrfToken);
+    setCsrfToken(data.csrfToken, { broadcastUpdate: true });
     updateSessionMetadata(data);
     markSessionActive();
 
@@ -448,11 +457,30 @@ const postLogout = async (token) => {
       keepalive: true,
     });
 
-    // 401 = tidak ada sesi yang tersisa; anggap sudah logout.
-    return response.ok || response.status === 401;
+    if (response.ok) {
+      return { ok: true, csrfInvalid: false };
+    }
+
+    const payload = await response.json().catch(() => null);
+    const isCsrfFailure =
+      response.status === 401 &&
+      (payload?.code === "INVALID_TOKEN" ||
+        payload?.code === "CSRF_INVALID" ||
+        /csrf/i.test(payload?.message || ""));
+
+    if (isCsrfFailure) {
+      return { ok: false, csrfInvalid: true };
+    }
+
+    // 401 non-CSRF = sesi memang sudah tidak aktif di server.
+    if (response.status === 401) {
+      return { ok: true, csrfInvalid: false };
+    }
+
+    return { ok: false, csrfInvalid: false };
   } catch (error) {
     log.warn("Logout ke server gagal:", error.message);
-    return false;
+    return { ok: false, csrfInvalid: false };
   } finally {
     clearTimeout(timeoutId);
   }
@@ -485,14 +513,29 @@ export const logoutSession = async () => {
       token = await fetchCsrfFromMe();
     }
 
-    ok = token ? await postLogout(token) : false;
+    let result = token ? await postLogout(token) : { ok: false, csrfInvalid: false };
+    ok = result.ok;
 
-    // CSRF token bisa saja sudah tidak dikenal server (mis. Redis restart).
-    // Ambil token baru sekali lalu coba lagi.
-    if (!ok && token) {
+    // CSRF token bisa saja sudah dirotasi/tidak dikenal server (mis. tab lain
+    // atau Redis restart). Ambil token baru sekali lalu coba lagi agar cookie
+    // HttpOnly dan sesi di server benar-benar dibersihkan.
+    if (!ok && (result.csrfInvalid || token)) {
       setCsrfToken(null);
-      const freshToken = await fetchCsrfFromMe();
-      if (freshToken) ok = await postLogout(freshToken);
+      let freshToken = await fetchCsrfFromMe();
+      if (!freshToken) {
+        try {
+          await withRefreshLock(() =>
+            performRefresh({ allowDuringLogout: true }),
+          );
+          freshToken = csrfToken || (await fetchCsrfFromMe());
+        } catch {
+          freshToken = null;
+        }
+      }
+      if (freshToken) {
+        result = await postLogout(freshToken);
+        ok = result.ok;
+      }
     }
 
     if (!ok) {

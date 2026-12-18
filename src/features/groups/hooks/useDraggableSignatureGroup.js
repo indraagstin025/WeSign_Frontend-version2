@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGroupDraggableRef } from './useGroupDraggableRef';
+import { isSignatureSigned } from '../constants/groupDocumentStatus';
 import { socketService } from '../../../services/socketService';
 import { 
   SIGNATURE_VISUAL_PADDING,
@@ -67,7 +68,7 @@ export function useDraggableSignatureGroup({
     return String(ownerId) === String(currentUser.id);
   }, [currentUser, sig]);
 
-  const isFinal = sig.status === 'final';
+  const isFinal = isSignatureSigned(sig.status);
   const canInteract = isOwner && !isFinal && !readOnly;
 
   // ── Remote Sync State ────────────────────────────────────────────────────

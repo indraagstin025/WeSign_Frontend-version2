@@ -2,6 +2,8 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { useGroupData } from './useGroupData';
 import { useGroupSocket } from './useGroupSocket';
 import { useGroupSignatureActions } from './useGroupSignatureActions';
+import { invalidateGroupCache } from '../api/groupService';
+import { isSignatureSigned } from '../constants/groupDocumentStatus';
 import { socketService } from '../../../services/socketService';
 import { createLogger } from '../../../utils/logger';
 
@@ -64,8 +66,10 @@ export const useGroupSigning = ({ groupId, documentId, currentUser }) => {
   } = groupDataHook;
 
   // ── Computed: Status User ─────────────────────────────────────────────────
-  const isAdmin = groupData?.adminId != null && currentUser?.id != null &&
-    String(groupData.adminId) === String(currentUser.id);
+  const isAdmin =
+    groupData?.viewerRole === 'admin_group' ||
+    (groupData?.adminId != null && currentUser?.id != null &&
+      String(groupData.adminId) === String(currentUser.id));
 
   // Ambil signerRequests dari dokumen yang sedang ditandatangani (bukan dari root group)
   const currentDoc = groupData?.documents?.find((d) => String(d.id) === String(documentId));
@@ -74,7 +78,7 @@ export const useGroupSigning = ({ groupId, documentId, currentUser }) => {
   const mySignature = signatures.find(
     (s) => String(s.userId || s.signerId) === String(currentUser?.id)
   );
-  const myDraftExists = !!mySignature && mySignature.status !== 'final';
+  const myDraftExists = !!mySignature && !isSignatureSigned(mySignature.status);
 
   const isSigner = docSignerRequests.some(
     (sr) => String(sr.userId) === String(currentUser?.id)
@@ -98,8 +102,11 @@ export const useGroupSigning = ({ groupId, documentId, currentUser }) => {
     setReadyToFinalize,
     setDocumentStatus,
     setStatusModal,
-    // onRefreshSigning: dipakai hanya saat finalized (butuh URL PDF baru)
-    onRefreshSigning: fetchGroupData,
+    // onRefreshSigning: invalidasi cache 30s dulu agar data & URL PDF selalu fresh
+    onRefreshSigning: () => {
+      invalidateGroupCache(groupId);
+      fetchGroupData();
+    },
     // onRefresh: untuk group-level changes (tidak diperlukan di signing page)
     onRefresh: null,
   });
@@ -148,7 +155,7 @@ export const useGroupSigning = ({ groupId, documentId, currentUser }) => {
     const isConnected = !!socketStatus?.connected;
     if (isConnected && !wasConnectedReplayRef.current && Array.isArray(signatures)) {
       const owned = signatures.filter(
-        (s) => String(s.userId) === String(currentUser?.id) && s.status !== 'final'
+        (s) => String(s.userId) === String(currentUser?.id) && !isSignatureSigned(s.status)
       );
       if (owned.length > 0 && documentId) {
         log.info('socket reconnect → replay', owned.length, 'positions');

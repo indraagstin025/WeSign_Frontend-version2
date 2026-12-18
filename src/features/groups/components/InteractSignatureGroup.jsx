@@ -3,6 +3,7 @@ import interact from 'interactjs';
 import { X } from 'lucide-react';
 import { socketService } from '../../../services/socketService';
 import { SIGNATURE_SOCKET_THROTTLE_MS } from '../constants/groupSignatureLayout';
+import { isSignatureSigned } from '../constants/groupDocumentStatus';
 
 /**
  * @file InteractSignatureGroup.jsx
@@ -54,8 +55,6 @@ const InteractSignatureGroup = ({
   onRemove,
   onUpdatePosition,
   onUpdateSize,
-  containerWidth,
-  containerHeight,
   currentUser,
   documentId,
   readOnly = false,
@@ -69,7 +68,7 @@ const InteractSignatureGroup = ({
     return String(ownerId) === String(currentUser.id);
   }, [currentUser, sig.userId, sig.signerId]);
 
-  const isFinal = sig.status === 'final';
+  const isFinal = isSignatureSigned(sig.status);
   const canInteract = isOwner && !isFinal && !readOnly;
 
   // ── 2. POSITION REF (mutable, NOT React state) ──────────────────────────

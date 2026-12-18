@@ -55,6 +55,7 @@ export const useGroupSocket = ({
   // pakai Set, bukan timestamp, supaya alert (yang blocking) tidak menyebabkan
   // window dedup expire saat user lambat menutup alert.
   const alertedSignersRef = useRef(new Set());
+  const finalizedHandledRef = useRef(new Set());
 
   // [H-3] Ref untuk callback agar socket handler selalu pakai versi terbaru.
   //
@@ -194,7 +195,7 @@ export const useGroupSocket = ({
         setSignatures((prev) =>
           prev.map((s) =>
             String(s.userId || s.signerId) === String(data.userId)
-              ? { ...s, status: 'final', signerStatus: 'SIGNED' }
+              ? { ...s, status: 'SIGNED', signerStatus: 'SIGNED' }
               : s
           )
         );
@@ -202,13 +203,9 @@ export const useGroupSocket = ({
       if (setPendingSigners) {
         setPendingSigners((prev) => {
           const next = prev.filter((s) => String(s.userId) !== String(data.userId));
-          // Sinkronkan readyToFinalize secara realtime: kalau ini signer
-          // terakhir (next.length === 0), admin harus bisa langsung
-          // melihat tombol "Finalisasi Dokumen" tanpa refresh halaman.
-          // Tanpa ini, admin yang tidak ikut menandatangani akan terjebak
-          // di mode 'sign' sampai dia refresh manual.
-          if (next.length === 0 && setReadyToFinalize) {
-            setReadyToFinalize(true);
+          if (next.length === 0) {
+            // Refresh data agar cek penolakan (REJECTED) & readyToFinalize akurat dari server.
+            cbRefs.current.onRefreshSigning?.();
           }
           return next;
         });
@@ -233,7 +230,33 @@ export const useGroupSocket = ({
           cbRefs.current.onRefresh?.(true);
           break;
 
-        case 'finalized':
+        case 'signature_rejected': {
+          // Hanya perbarui halaman signing jika event cocok dengan dokumen yang dibuka
+          if (data.documentId && documentId && String(data.documentId) !== String(documentId)) {
+            cbRefs.current.onRefresh?.(true);
+            break;
+          }
+          setReadyToFinalize?.(false);
+          if (!data.userId || String(data.userId) !== String(currentUserId)) {
+            toast.warning(data.message || 'Seorang penandatangan menolak dokumen ini.');
+          }
+          cbRefs.current.onRefreshSigning?.();
+          cbRefs.current.onRefresh?.(true);
+          break;
+        }
+
+        case 'finalized': {
+          // Cegah kebocoran event finalisasi dokumen A ke user yang sedang membuka dokumen B di grup sama
+          if (data.documentId && documentId && String(data.documentId) !== String(documentId)) {
+            cbRefs.current.onRefresh?.(true);
+            break;
+          }
+          const dedupKey = String(data.documentId || documentId || groupId || 'finalized');
+          if (finalizedHandledRef.current.has(dedupKey)) {
+            break;
+          }
+          finalizedHandledRef.current.add(dedupKey);
+
           setDocumentStatus?.('COMPLETED');
           setReadyToFinalize?.(false);
           setStatusModal?.({
@@ -245,6 +268,7 @@ export const useGroupSocket = ({
           cbRefs.current.onRefreshSigning?.();
           cbRefs.current.onRefresh?.(true);
           break;
+        }
 
         default:
           cbRefs.current.onRefresh?.(true);

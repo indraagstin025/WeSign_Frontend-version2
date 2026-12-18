@@ -117,8 +117,8 @@ const DocumentTable = ({ documents, onAction, modals = {}, isTrashMode = false }
                   </>
                 ) : (
                   <>
-                    {/* Tanda Tangani — primary action, hidden bila completed */}
-                    {!isCompleted && (
+                    {/* Tanda Tangani — primary action, hidden bila completed/finalizing */}
+                    {!isCompleted && String(doc.status || '').toLowerCase() !== 'finalizing' && (
                       <button
                         onClick={() => helpers.handleAction('sign', doc)}
                         title="Tanda Tangani"
@@ -204,13 +204,21 @@ const DocumentTable = ({ documents, onAction, modals = {}, isTrashMode = false }
               {/* ACTION ROW — Lihat / Riwayat / [Sign bila pending] / Kebab */}
               <div className="flex items-center justify-between px-2 py-2">
                 {isTrashMode ? (
-                  // Trash mode: hanya Restore action
-                  <button
-                    onClick={(e) => { e.stopPropagation(); helpers.handleAction('restore', doc); }}
-                    className="flex items-center gap-2 px-3 py-2 text-[12px] font-medium text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 bg-transparent border-none cursor-pointer rounded-lg"
-                  >
-                    <RotateCcw size={15} /> Restore
-                  </button>
+                  // Trash mode: Restore dan Hapus Permanen
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={(e) => { e.stopPropagation(); helpers.handleAction('restore', doc); }}
+                      className="flex items-center gap-2 px-3 py-2 text-[12px] font-medium text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 bg-transparent border-none cursor-pointer rounded-lg"
+                    >
+                      <RotateCcw size={15} /> Restore
+                    </button>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); helpers.handleAction('hard_delete', doc); }}
+                      className="flex items-center gap-2 px-3 py-2 text-[12px] font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 bg-transparent border-none cursor-pointer rounded-lg"
+                    >
+                      <Trash2 size={15} /> Hapus Permanen
+                    </button>
+                  </div>
                 ) : (
                   <>
                     <div className="flex items-center gap-1">
@@ -232,8 +240,8 @@ const DocumentTable = ({ documents, onAction, modals = {}, isTrashMode = false }
                         </button>
                       )}
 
-                      {/* Tanda Tangani — hanya bila belum completed */}
-                      {!isCompleted && (
+                      {/* Tanda Tangani — hanya bila belum completed/finalizing */}
+                      {!isCompleted && String(doc.status || '').toLowerCase() !== 'finalizing' && (
                         <button
                           onClick={(e) => { e.stopPropagation(); helpers.handleAction('sign', doc); }}
                           className="flex items-center gap-2 px-3 py-2 text-[12px] font-medium text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 bg-transparent border-none cursor-pointer rounded-lg"

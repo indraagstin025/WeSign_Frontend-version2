@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import interact from 'interactjs';
 import { socketService } from '../../../services/socketService';
+import { isSignatureSigned } from '../constants/groupDocumentStatus';
 import {
   DEFAULT_SIGNATURE_HEIGHT,
   DEFAULT_SIGNATURE_WIDTH,
@@ -53,7 +54,7 @@ export function useInteractSignatureGroup({
     return String(ownerId) === String(currentUser.id);
   }, [currentUser, sig.userId, sig.signerId]);
 
-  const isFinal = sig.status === 'final';
+  const isFinal = isSignatureSigned(sig.status);
   const canInteract = isOwner && !isFinal && !readOnly;
 
   // ── 2. POSITION REF (mutable, NOT React state) ──────────────────────────

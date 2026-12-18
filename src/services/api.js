@@ -21,6 +21,7 @@ const PUBLIC_AUTH_ENDPOINTS = Object.freeze([
   "/auth/forgot-password",
   "/auth/reset-password",
   "/auth/verify-email",
+  "/auth/resend-verification",
   "/auth/refresh-token",
 ]);
 
@@ -158,7 +159,7 @@ export async function apiFetch(endpoint, options = {}) {
 
     // Simpan CSRF dan metadata sesi dari response mana pun yang membawanya.
     if (data?.data?.csrfToken) {
-      sessionManager.setCsrfToken(data.data.csrfToken);
+      sessionManager.setCsrfToken(data.data.csrfToken, { broadcastUpdate: true });
     }
     if (data?.data?.session_expires_at || data?.data?.idle_expires_at) {
       sessionManager.updateSessionMetadata(data.data);
@@ -206,8 +207,9 @@ function getFriendlyErrorMessage(code, status, originalMessage) {
     FORBIDDEN: "Anda tidak memiliki izin untuk melakukan aksi ini.",
     NOT_FOUND: "Data yang diminta tidak ditemukan.",
     VALIDATION_ERROR: originalMessage || "Data yang dikirimkan tidak valid.",
-    FILE_TOO_LARGE: "Ukuran berkas terlalu besar. Maksimal 20MB.",
-    INVALID_FILE_TYPE: "Format berkas tidak didukung. Gunakan format PDF.",
+    FILE_TOO_LARGE: originalMessage || "Ukuran berkas melebihi batas maksimal yang diizinkan.",
+    LIMIT_FILE_SIZE: originalMessage || "Ukuran berkas melebihi batas maksimal yang diizinkan.",
+    INVALID_FILE_TYPE: originalMessage || "Format berkas tidak didukung.",
   };
 
   if (code && codeMessages[code]) {
@@ -220,7 +222,7 @@ function getFriendlyErrorMessage(code, status, originalMessage) {
     403: "Anda tidak memiliki izin untuk melakukan aksi ini.",
     404: "Data yang diminta tidak ditemukan.",
     408: "Permintaan gagal: Waktu tunggu habis. Coba lagi dalam beberapa saat.",
-    413: "Ukuran berkas terlalu besar. Maksimal 20MB.",
+    413: originalMessage || "Ukuran berkas melebihi batas maksimal yang diizinkan.",
     429: "Terlalu banyak permintaan. Tunggu sebentar sebelum mencoba lagi.",
     500: "Terjadi kesalahan pada server. Tim kami sudah diberitahu. Silakan coba lagi.",
     502: "Layanan sedang tidak tersedia (Bad Gateway). Silakan coba beberapa saat lagi.",

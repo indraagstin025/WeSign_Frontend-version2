@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getGroupDetail } from '../api/groupService';
 import { getDocumentFile } from '../../documents/api/docService';
+import { isSignatureSigned } from '../constants/groupDocumentStatus';
 import { createLogger } from '../../../utils/logger';
 
 // [M-6] Scoped logger.
@@ -78,9 +79,26 @@ export const useGroupData = ({ groupId, documentId, currentUserId }) => {
       setSignatures(allSigs);
 
       const mySig = allSigs.find((s) => String(s.userId) === String(currentUserId));
-      if (mySig?.status === 'final') setHasMyFinalSig(true);
+      const mySignerReq = signerRequests.find((sr) => String(sr.userId) === String(currentUserId));
+      setHasMyFinalSig(
+        isSignatureSigned(mySig?.status) ||
+        String(mySignerReq?.status || '').toUpperCase() === 'SIGNED'
+      );
 
-      setReadyToFinalize(pendingList.length === 0 && signerRequests.length > 0);
+      const hasRejected = signerRequests.some(
+        (sr) => String(sr.status || '').toUpperCase() === 'REJECTED'
+      );
+      const docStatusUpper = String(doc.status || '').toUpperCase();
+      setReadyToFinalize(
+        pendingList.length === 0 &&
+        signerRequests.length > 0 &&
+        !hasRejected &&
+        docStatusUpper !== 'COMPLETED' &&
+        docStatusUpper !== 'FINALIZING' &&
+        docStatusUpper !== 'REJECTED' &&
+        docStatusUpper !== 'EXPIRED' &&
+        docStatusUpper !== 'ARCHIVED'
+      );
     } catch (err) {
       setError(err.message || 'Gagal memuat data grup.');
     } finally {

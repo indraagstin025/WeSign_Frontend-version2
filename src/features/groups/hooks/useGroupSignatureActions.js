@@ -9,6 +9,8 @@ import {
   rejectDocument,
 } from '../api/groupSignatureService';
 import { getGroupDetail, finalizeGroupDocument, invalidateGroupCache } from '../api/groupService';
+import { openDocumentFile } from '../../documents/api/docService';
+import { isSignatureSigned } from '../constants/groupDocumentStatus';
 import { socketService } from '../../../services/socketService';
 import { createLogger } from '../../../utils/logger';
 import { buildGroupFinalizeIdempotencyKey } from '../../signing-jobs/utils/idempotencyKey';
@@ -46,7 +48,7 @@ const findSignerRequestForUser = (doc, userId) =>
 
 const isSignedSignerRequest = (request) =>
   String(request?.status || '').toUpperCase() === 'SIGNED' ||
-  String(request?.signatureGroup?.status || '').toLowerCase() === 'final';
+  isSignatureSigned(request?.signatureGroup?.status);
 
 const getFinalAccessCodeFromDocument = (doc) => {
   const signedSignature = doc?.signerRequests
@@ -56,8 +58,11 @@ const getFinalAccessCodeFromDocument = (doc) => {
   return signedSignature?.accessCode || doc?.accessCode || null;
 };
 
-const getFinalUrlFromDocument = (doc) =>
-  doc?.currentVersion?.url || doc?.signedFileUrl || doc?.pdfUrl || null;
+const openFinalDocumentSafely = (docId) => {
+  openDocumentFile(docId, 'view').catch((err) => {
+    toast.error(err?.message || 'Gagal membuka PDF final.');
+  });
+};
 
 /**
  * @hook useGroupSignatureActions
@@ -361,7 +366,7 @@ export const useGroupSignatureActions = ({
   const handleDeleteSignature = useCallback(
     async (sigId) => {
       const sig = signatures.find((s) => s.id === sigId);
-      if (!sig || sig.status === 'final') return;
+      if (!sig || isSignatureSigned(sig.status)) return;
       if (String(sig.userId) !== String(currentUser?.id)) return;
 
       // Optimistic remove dari state lokal + broadcast ke peer
@@ -402,7 +407,7 @@ export const useGroupSignatureActions = ({
     // `disableFinalizeAction`, tapi tetap blokir di handler agar tetap aman
     // bila ada race (klik cepat sebelum disabled propagate, atau invocation
     // dari path lain).
-    if (mySignature.status === 'final') return;
+    if (isSignatureSigned(mySignature.status)) return;
     if (submitInFlightRef.current) return;
 
     submitInFlightRef.current = true;
@@ -420,7 +425,7 @@ export const useGroupSignatureActions = ({
       });
 
       setSignatures((prev) =>
-        prev.map((s) => (s.id === mySignature.id ? { ...s, status: 'final' } : s))
+        prev.map((s) => (s.id === mySignature.id ? { ...s, status: 'SIGNED' } : s))
       );
       setHasMyFinalSig(true);
 
@@ -463,9 +468,11 @@ export const useGroupSignatureActions = ({
             const remainingSigners = verifiedDoc?.signerRequests
               ?.filter((request) => String(request.status || '').toUpperCase() === 'PENDING')
               ?.length ?? 0;
+            const hasRejectedSigners = verifiedDoc?.signerRequests
+              ?.some((request) => String(request.status || '').toUpperCase() === 'REJECTED') ?? false;
 
             setSignatures((prev) =>
-              prev.map((s) => (s.id === mySignature.id ? { ...s, status: 'final' } : s))
+              prev.map((s) => (s.id === mySignature.id ? { ...s, status: 'SIGNED' } : s))
             );
             setHasMyFinalSig(true);
             if (setPendingSigners && currentUser?.id) {
@@ -473,7 +480,7 @@ export const useGroupSignatureActions = ({
                 prev.filter((s) => String(s.userId) !== String(currentUser.id))
               );
             }
-            setReadyToFinalize?.(remainingSigners === 0);
+            setReadyToFinalize?.(remainingSigners === 0 && !hasRejectedSigners);
             if (isCompletedStatus(verifiedDoc?.status)) {
               setDocumentStatus?.('COMPLETED');
             }
@@ -544,7 +551,7 @@ export const useGroupSignatureActions = ({
       }
 
       // Mode sync (legacy / SIGNING_JOB_ENABLED=false).
-      const { document: finalDoc, accessCode, url } = data;
+      const { document: finalDoc, accessCode } = data;
 
       // Tandai bahwa user ini yang melakukan finalisasi — supaya hanya dia
       // yang diarahkan ke halaman selanjutnya ("Dokumen Telah Difinalisasi").
@@ -557,9 +564,7 @@ export const useGroupSignatureActions = ({
         isOpen: true, type: 'success',
         title: 'Dokumen Difinalisasi!',
         message: `PDF final berhasil dibuat. Access code: ${accessCode || finalDoc?.accessCode || '-'}`,
-        onConfirm: () => {
-          window.open(url || finalDoc?.currentVersion?.url || finalDoc?.pdfUrl, '_blank');
-        },
+        onConfirm: () => openFinalDocumentSafely(documentId),
       });
     } catch (err) {
       if (isNetworkOrTimeoutError(err)) {
@@ -570,7 +575,6 @@ export const useGroupSignatureActions = ({
 
           if (isCompletedStatus(verifiedDoc?.status)) {
             const verifiedAccessCode = getFinalAccessCodeFromDocument(verifiedDoc);
-            const finalUrl = getFinalUrlFromDocument(verifiedDoc);
 
             setIFinalized?.(true);
             setDocumentStatus('COMPLETED');
@@ -582,7 +586,7 @@ export const useGroupSignatureActions = ({
               type: 'success',
               title: 'Dokumen Difinalisasi!',
               message: `Koneksi sempat terputus, tetapi server sudah menyelesaikan finalisasi. Access code: ${verifiedAccessCode || '-'}`,
-              onConfirm: finalUrl ? () => window.open(finalUrl, '_blank') : null,
+              onConfirm: () => openFinalDocumentSafely(documentId),
             });
             return;
           }
@@ -629,7 +633,6 @@ export const useGroupSignatureActions = ({
     socketService.emitDocumentFinalized(groupId, documentId, documentTitle);
 
     const accessCode = result?.accessCode || null;
-    const url = result?.publicUrl || null;
     setStatusModal({
       isOpen: true,
       type: 'success',
@@ -637,7 +640,7 @@ export const useGroupSignatureActions = ({
       message: accessCode
         ? `PDF final berhasil dibuat. Access code: ${accessCode}`
         : 'PDF final berhasil dibuat.',
-      onConfirm: url ? () => window.open(url, '_blank') : null,
+      onConfirm: () => openFinalDocumentSafely(documentId),
     });
 
     fetchGroupData?.();
@@ -656,13 +659,11 @@ export const useGroupSignatureActions = ({
       await rejectDocument(documentId, reason);
       toast.info('Dokumen berhasil ditolak.');
 
-      // Emit socket agar user lain tahu
-      socketService.emitSignatureSaved(documentId, groupId);
-
-      // [Bug fix] Bust cache supaya group detail re-fetch dengan status baru.
+      // Backend sudah memancarkan event `group_document_update` (`signature_rejected`).
+      // Bust cache supaya group detail re-fetch dengan status baru.
       invalidateGroupCache(groupId);
 
-      // Redirect kembali ke halaman grup setelah reject
+      // Refresh data lokal setelah reject
       if (fetchGroupData) fetchGroupData();
     } catch (err) {
       toast.error(err.message || 'Gagal menolak dokumen.');

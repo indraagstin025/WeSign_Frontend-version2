@@ -2,15 +2,6 @@
  * @file groupDocumentStatus.js
  * @description Single source of truth untuk semua status dokumen Group.
  *
- * [H-1] Sebelumnya 3 lokasi punya STATUS_CONFIG / STATUS_BADGE sendiri
- * dengan label dan style yang inkonsisten:
- * - hooks/useGroupDocumentCardState.js (DRAFT/PENDING/COMPLETED/PROCESSING)
- * - hooks/useGroupDocumentPreviewPage.js (PENDING/SIGNED/COMPLETED, label "Finalized")
- * - components/GroupDocumentCard.jsx (DRAFT/PENDING/COMPLETED/REJECTED)
- *
- * Sekarang semua import dari sini. Tiap konsumer pakai field yang
- * relevan saja (mis. preview page tidak butuh `cls`, card pakai `cls`).
- *
  * Status keys (uppercase, sesuai backend):
  * - DRAFT      — dokumen draft, belum di-publish ke signer
  * - PENDING    — sedang menunggu tanda tangan
@@ -19,9 +10,20 @@
  * - SIGNED     — user ini sudah tanda tangan (per-signer status)
  * - COMPLETED  — semua signer sudah TTD + admin sudah finalize
  * - REJECTED   — ada signer yang menolak dokumen
+ * - EXPIRED    — melewati batas waktu kedaluwarsa
+ * - ARCHIVED   — dokumen diarsipkan
  */
 
-import { Clock, CheckCircle2, Lock, FileEdit, Loader2, XCircle } from 'lucide-react';
+import {
+  Clock,
+  CheckCircle2,
+  Lock,
+  FileEdit,
+  Loader2,
+  XCircle,
+  AlertTriangle,
+  Archive,
+} from 'lucide-react';
 
 /**
  * @typedef {Object} GroupDocumentStatusConfig
@@ -93,6 +95,22 @@ export const GROUP_DOCUMENT_STATUS = {
     accent: 'bg-rose-500',
     icon: XCircle,
   },
+  EXPIRED: {
+    label: 'Kedaluwarsa',
+    cls: 'bg-orange-100 text-orange-700 dark:bg-orange-500/10 dark:text-orange-400',
+    color: 'text-orange-600',
+    bg: 'bg-orange-500/10',
+    accent: 'bg-orange-500',
+    icon: AlertTriangle,
+  },
+  ARCHIVED: {
+    label: 'Diarsipkan',
+    cls: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
+    color: 'text-zinc-500',
+    bg: 'bg-zinc-500/10',
+    accent: 'bg-zinc-400',
+    icon: Archive,
+  },
 };
 
 /**
@@ -104,4 +122,15 @@ export function getGroupDocumentStatus(status) {
   if (!status) return GROUP_DOCUMENT_STATUS.DRAFT;
   const key = String(status).toUpperCase();
   return GROUP_DOCUMENT_STATUS[key] || GROUP_DOCUMENT_STATUS.DRAFT;
+}
+
+/**
+ * Cek apakah status tanda tangan sudah final/signed (kompatibel dengan enum DB
+ * `SIGNED` dan nilai legacy `final`).
+ * @param {string|null|undefined} status
+ * @returns {boolean}
+ */
+export function isSignatureSigned(status) {
+  const normalized = String(status || '').toUpperCase();
+  return normalized === 'SIGNED' || normalized === 'FINAL';
 }

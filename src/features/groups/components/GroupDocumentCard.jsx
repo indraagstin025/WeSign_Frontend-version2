@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
+import { toast } from 'react-toastify';
 import {
   FileText, CheckCircle, ExternalLink, PenLine,
   Loader2, UserCog, Trash2, Eye, MoreVertical, Clock,
   ShieldCheck, XCircle,
 } from 'lucide-react';
+import { openDocumentFile } from '../../documents/api/docService';
 import { useGroupDocumentCardState } from '../hooks/useGroupDocumentCardState';
 import { getGroupDocumentStatus } from '../constants/groupDocumentStatus';
 import { timeAgo } from '../../../utils/timeAgo';
@@ -336,7 +338,12 @@ const GroupDocumentCard = ({
             )}
             {canDownload && (
               <button
-                onClick={() => { window.open(doc.currentVersion?.url, '_blank'); setMenuOpen(false); }}
+                onClick={() => {
+                  setMenuOpen(false);
+                  openDocumentFile(doc.id, 'download').catch((err) => {
+                    toast.error(err?.message || 'Gagal mengunduh PDF.');
+                  });
+                }}
                 className="w-full flex items-center gap-2 px-4 py-2.5 text-[12px] font-bold text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-700 bg-transparent border-none cursor-pointer text-left"
               >
                 <ExternalLink size={13} /> Download PDF

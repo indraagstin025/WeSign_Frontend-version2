@@ -101,18 +101,14 @@ export const useUserProfile = () => {
 
         if (!name) errors.name = "Nama Lengkap tidak boleh kosong.";
         else if (name.length > 100) errors.name = "Nama maksimal 100 karakter.";
-        
-        if (!title) errors.title = "Jabatan / Profesi tidak boleh kosong.";
-        else if (title.length > 100) errors.title = "Jabatan maksimal 100 karakter.";
-        
-        if (!address) errors.address = "Alamat tidak boleh kosong.";
-        else if (address.length > 500) errors.address = "Alamat maksimal 500 karakter.";
 
-        if (!phone) errors.phoneNumber = "Nomor Telepon tidak boleh kosong.";
-        else if (!/^[0-9+]{10,15}$/.test(phone)) {
-            errors.phoneNumber = "Format nomor telepon tidak valid.";
+        if (title && title.length > 100) errors.title = "Jabatan maksimal 100 karakter.";
+        if (address && address.length > 500) errors.address = "Alamat maksimal 500 karakter.";
+
+        if (phone && !/^(?:\+62|62|0)8[1-9][0-9]{6,11}$/.test(phone)) {
+            errors.phoneNumber = "Format nomor HP Indonesia tidak valid (contoh: 081234567890).";
         }
-        
+
         setFieldErrors(errors);
         return Object.keys(errors).length === 0;
     };
@@ -217,7 +213,14 @@ export const useUserProfile = () => {
         setIsUpdating(true);
         setError(null);
         try {
-            const response = await updateProfile(formData);
+            // Hanya kirim field yang diizinkan validator backend (tanpa email)
+            const payload = {
+                name: formData.name?.trim(),
+                ...(formData.phoneNumber?.trim() ? { phoneNumber: formData.phoneNumber.trim() } : {}),
+                ...(formData.title?.trim() ? { title: formData.title.trim() } : {}),
+                ...(formData.address?.trim() ? { address: formData.address.trim() } : {}),
+            };
+            const response = await updateProfile(payload);
             if (response?.status === 'success') {
                 const updatedData = response.data?.user || response.data;
                 setUser(updatedData); // Sinkronisasi ke Global Context!
@@ -226,7 +229,21 @@ export const useUserProfile = () => {
                 throw new Error(response?.message || 'Gagal menyimpan perubahan.');
             }
         } catch (err) {
-            setError(err.message);
+            // Petakan detail validasi per-field dari express-validator bila tersedia
+            const serverErrors = err?.data?.errors;
+            if (Array.isArray(serverErrors) && serverErrors.length > 0) {
+                const mapped = {};
+                serverErrors.forEach((item) => {
+                    if (item?.field && item?.message && !mapped[item.field]) {
+                        mapped[item.field] = item.message;
+                    }
+                });
+                if (Object.keys(mapped).length > 0) {
+                    setFieldErrors((prev) => ({ ...prev, ...mapped }));
+                }
+                const firstDetail = serverErrors[0]?.message;
+                return { success: false, message: firstDetail || err.message };
+            }
             return { success: false, message: err.message };
         } finally {
             setIsUpdating(false);

@@ -13,6 +13,8 @@ import {
   restoreGroupDocument,
 } from '../api/groupService';
 import { rejectDocument } from '../api/groupSignatureService';
+import { openDocumentFile } from '../../documents/api/docService';
+import { socketService } from '../../../services/socketService';
 import { useGroupSocket } from './useGroupSocket';
 import { useGroupMembers } from './useGroupMembers';
 import { createLogger } from '../../../utils/logger';
@@ -383,7 +385,7 @@ export function useGroupDetailPage() {
     invalidateGroupCache(groupId);
 
     const accessCode = result?.accessCode || null;
-    const url = result?.publicUrl || null;
+    socketService.emitDocumentFinalized(groupId, docId, documentTitle);
     setStatusModal({
       isOpen: true,
       type: 'success',
@@ -391,7 +393,11 @@ export function useGroupDetailPage() {
       message: accessCode
         ? `Dokumen "${documentTitle}" berhasil difinalisasi. Access code: ${accessCode}`
         : `Dokumen "${documentTitle}" berhasil difinalisasi.`,
-      onConfirm: url ? () => window.open(url, '_blank') : null,
+      onConfirm: () => {
+        openDocumentFile(docId, 'view').catch((err) => {
+          toast.error(err?.message || 'Gagal membuka PDF final.');
+        });
+      },
     });
 
     fetchGroup(true);

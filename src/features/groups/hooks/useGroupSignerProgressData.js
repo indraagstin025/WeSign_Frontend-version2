@@ -26,11 +26,17 @@ export function useGroupSignerProgressData({
       return { isVisible: false, currentUser };
     }
 
-    const signedCount = totalSigners - (pendingSigners?.length || 0);
-    const percent = totalSigners > 0 ? Math.round((signedCount / totalSigners) * 100) : 0;
-
-    const doc = groupData.documents?.find((d) => d.id === documentId);
+    const doc = groupData.documents?.find((d) => String(d.id) === String(documentId));
     const allSigners = doc?.signerRequests || [];
+
+    const rejectedCount = allSigners.filter(
+      (sr) => String(sr.status || '').toUpperCase() === 'REJECTED'
+    ).length;
+    const signedCount =
+      allSigners.length > 0
+        ? allSigners.filter((sr) => String(sr.status || '').toUpperCase() === 'SIGNED').length
+        : Math.max(0, totalSigners - (pendingSigners?.length || 0) - rejectedCount);
+    const percent = totalSigners > 0 ? Math.round((signedCount / totalSigners) * 100) : 0;
 
     const onlineSigners = allSigners.filter((sr) => {
       const isMe = String(sr.userId) === String(currentUser?.id);
