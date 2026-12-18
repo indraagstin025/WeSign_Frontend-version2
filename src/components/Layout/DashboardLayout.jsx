@@ -6,7 +6,6 @@ import { Menu, Sun, Moon, Bell, User as UserIcon, Settings, LogOut, ChevronDown,
 import { useTheme } from '../../hooks/useTheme';
 import { useUser } from '../../context/UserContext';
 import { logoutUser } from '../../features/auth/api/authService';
-import { socketService } from '../../services/socketService';
 import ConfirmModal from '../ui/ConfirmModal';
 
 const DashboardLayout = () => {
@@ -40,7 +39,6 @@ const DashboardLayout = () => {
         );
       }
     } finally {
-      socketService.disconnect();
       clearUser();
       navigate('/login', { replace: true });
     }
@@ -76,7 +74,7 @@ const DashboardLayout = () => {
               </div>
               <input 
                 type="text" 
-                placeholder="Search documents, packages, groups..." 
+                placeholder="Search documents, packages..." 
                 className="w-full bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-700/50 rounded-xl py-2 pl-9 pr-4 text-[12px] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all text-zinc-700 dark:text-zinc-200"
               />
             </div>

@@ -3,16 +3,14 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { loginUser } from '../api/authService';
 import { sanitizeEmail, isValidEmail } from '../../../utils/sanitize';
 import { useUser } from '../../../context/UserContext';
-import { PENDING_GROUP_JOIN_KEY } from '../../../config/sessionKeys';
 
 /**
  * Hook to manage the logic of the Login Form.
  * Handles input sanitization, client-side validation, and navigation redirect.
  *
  * Redirect priority (highest to lowest):
- * 1. Pending group join token di sessionStorage → /groups/join?token=...
- * 2. `from` location state (origin URL sebelum di-protect-redirect ke login)
- * 3. Default → /dashboard
+ * 1. `from` location state (origin URL sebelum di-protect-redirect ke login)
+ * 2. Default → /dashboard
  *
  * @returns {{
  *   state: {
@@ -103,23 +101,8 @@ export const useLogin = () => {
       
       if (result?.success) {
         // Sinkronkan UserContext dengan sesi cookie yang baru dipasang backend.
-        // GuestRoute akan otomatis redirect ke /groups/join jika ada pending join token,
-        // atau ke /dashboard jika tidak ada.
         await refreshUser();
-
-        // [H-3] Resolve redirect target dengan priority eksplisit:
-        // 1. Pending group join token (cross-flow restore) — user klik link
-        //    invite saat belum login, token disimpan di sessionStorage.
-        // 2. location.state.from — origin URL sebelum diredirect ke /login.
-        // 3. Default /dashboard.
-        // Catatan: GuestRoute biasanya yang handle redirect duluan, ini fallback
-        // untuk kasus user manual login dari /login langsung.
-        const pendingJoinToken = sessionStorage.getItem(PENDING_GROUP_JOIN_KEY);
-        if (pendingJoinToken) {
-          navigate(`/groups/join?token=${encodeURIComponent(pendingJoinToken)}`, { replace: true });
-        } else {
-          navigate(fromPath, { replace: true });
-        }
+        navigate(fromPath, { replace: true });
       }
     } catch (err) {
       const code = err?.code;

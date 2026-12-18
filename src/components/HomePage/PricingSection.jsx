@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { CheckCircle2, ShieldCheck, Users, Layers } from 'lucide-react';
+import { CheckCircle2, ShieldCheck, QrCode, Layers } from 'lucide-react';
 import { Button } from '@/components/UI/button';
 import { Badge } from '@/components/UI/badge';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/UI/card';
@@ -23,7 +23,7 @@ const PricingSection = () => {
           Akses Penuh, Tanpa Biaya Langganan
         </h2>
         <p className="text-xl text-zinc-600 dark:text-zinc-400">
-          Satu akun WeSign langsung mencakup tanda tangan personal, paket massal, kolaborasi grup, dan verifikasi QR publik.
+          Satu akun WeSign langsung mencakup tanda tangan personal, paket massal, audit trail, dan verifikasi QR publik.
         </p>
       </motion.div>
 
@@ -76,35 +76,35 @@ const PricingSection = () => {
           </Card>
         </motion.div>
 
-        {/* Kolaborasi Grup */}
+        {/* Verifikasi QR Publik */}
         <motion.div variants={scaleUp} className="h-full transform md:-translate-y-4 relative z-10">
           <Card className="h-full rounded-3xl bg-zinc-900 dark:bg-zinc-950 border-zinc-800 shadow-2xl flex flex-col text-white relative">
             <Badge className="absolute top-0 right-8 transform -translate-y-1/2 rounded-full px-4 py-1 text-xs uppercase tracking-wide gap-1.5 border-none shadow-md">
-              <Users className="w-3.5 h-3.5" /> Termasuk di Akun
+              <QrCode className="w-3.5 h-3.5" /> Termasuk di Akun
             </Badge>
             <CardHeader className="pb-8 border-b border-zinc-800 mb-8 text-center sm:text-left">
-              <CardTitle className="text-2xl font-heading mb-2 text-white">Kolaborasi Grup</CardTitle>
+              <CardTitle className="text-2xl font-heading mb-2 text-white">Verifikasi & Integritas</CardTitle>
               <CardDescription className="h-10 text-zinc-400">
-                Penandatanganan multi-pihak secara real-time dalam satu ruang kerja.
+                Pastikan keaslian setiap dokumen bertanda tangan lewat QR & hash kriptografis.
               </CardDescription>
               <div className="mt-4 flex items-baseline gap-2 justify-center sm:justify-start">
-                <span className="text-4xl font-heading font-bold text-white">10</span>
-                <span className="text-zinc-400 font-medium text-sm">grup kolaborasi</span>
+                <span className="text-4xl font-heading font-bold text-white">SHA-256</span>
+                <span className="text-zinc-400 font-medium text-sm">+ PAdES PDF</span>
               </div>
             </CardHeader>
             <CardContent className="flex-1 flex flex-col">
               <ul className="space-y-4 mb-10 flex-1">
                 <li className="flex items-center gap-3 font-medium text-white">
                   <CheckCircle2 className="text-primary w-5 h-5 flex-shrink-0" />
-                  <span className="text-sm">Hingga 25 anggota & 100 dokumen per grup</span>
+                  <span className="text-sm">Halaman verifikasi QR publik tanpa perlu login</span>
                 </li>
                 <li className="flex items-center gap-3 font-medium text-white">
                   <CheckCircle2 className="text-primary w-5 h-5 flex-shrink-0" />
-                  <span className="text-sm">Sinkronisasi posisi tanda tangan real-time</span>
+                  <span className="text-sm">Proteksi PIN opsional dengan lockout otomatis</span>
                 </li>
                 <li className="flex items-center gap-3 font-medium text-white">
                   <CheckCircle2 className="text-primary w-5 h-5 flex-shrink-0" />
-                  <span className="text-sm">Kontrol peran Admin, Member, & Viewer</span>
+                  <span className="text-sm">Lampiran sertifikat & jejak Audit Trail lengkap</span>
                 </li>
               </ul>
               <Button

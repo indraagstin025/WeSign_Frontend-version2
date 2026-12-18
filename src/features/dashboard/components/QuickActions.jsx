@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { PenTool, Package, Users, UserCircle, ChevronRight } from 'lucide-react';
+import { PenTool, Package, FileText, UserCircle, ChevronRight } from 'lucide-react';
 
 const QuickActions = ({ itemVariants }) => {
   const navigate = useNavigate();
@@ -24,12 +24,12 @@ const QuickActions = ({ itemVariants }) => {
       to: '/dashboard/packages',
     },
     {
-      title: 'Create Group',
-      desc: 'Invite others and sign together',
-      icon: <Users size={18} />,
+      title: 'Document Vault',
+      desc: 'Kelola arsip, versi, dan unduh PDF',
+      icon: <FileText size={18} />,
       iconBg: 'bg-emerald-50 dark:bg-emerald-500/10',
       iconColor: 'text-emerald-600',
-      to: '/dashboard/groups',
+      to: '/dashboard/documents',
     },
     {
       title: 'Profile & Quota',

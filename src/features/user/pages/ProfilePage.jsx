@@ -9,7 +9,6 @@ import {
   Save, 
   ChevronRight, 
   Database, 
-  Users, 
   Lock,
   Trash2,
   Camera,
@@ -281,14 +280,7 @@ const ProfilePage = () => {
                         {/* TAB: KUOTA */}
                         {activeTab === 'kuota' && (
                             <div className="space-y-6">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <UsageIndicator 
-                                        label="Kapasitas Grup" 
-                                        current={quota?.usage?.ownedGroups} 
-                                        max={quota?.limits?.maxOwnedGroups} 
-                                        icon={Users} 
-                                        color="primary"
-                                    />
+                                <div className="grid grid-cols-1 gap-6">
                                     <UsageIndicator 
                                         label="Dokumen Vault" 
                                         current={quota?.usage?.totalPersonalDocuments} 
@@ -305,7 +297,7 @@ const ProfilePage = () => {
                                       </div>
                                       <div>
                                          <h4 className="font-heading font-extrabold text-zinc-800 dark:text-white tracking-tight">Kuota Akun WeSign</h4>
-                                         <p className="text-sm text-zinc-500 mt-1">Penggunaan dokumen personal dan grup mengikuti batas kuota aktif pada akun Anda.</p>
+                                         <p className="text-sm text-zinc-500 mt-1">Penggunaan dokumen personal dan paket tanda tangan mengikuti batas kuota aktif pada akun Anda.</p>
                                       </div>
                                    </div>
                                 </div>

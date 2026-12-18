@@ -18,14 +18,6 @@ const RecentDocuments = ({ documents, itemVariants }) => {
       );
       return;
     }
-    if (type === 'group' && doc?.groupId) {
-      navigate(
-        status === 'pending'
-          ? `/dashboard/groups/${doc.groupId}/documents/${doc.id}/sign`
-          : `/dashboard/groups/${doc.groupId}/documents/${doc.id}/preview`
-      );
-      return;
-    }
     navigate(`/dashboard/documents/preview/${doc.id}`);
   };
   const safeFormat = (dateValue, formatStr) => {
@@ -79,7 +71,6 @@ const RecentDocuments = ({ documents, itemVariants }) => {
 
   const getTypeLabel = (type) => {
     switch (String(type || '').toLowerCase()) {
-      case 'group': return 'Group';
       case 'package': return 'Package';
       case 'personal': return 'Personal';
       default: return 'Document';

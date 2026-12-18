@@ -1,9 +1,7 @@
 /**
  * @file GuestRoute.jsx
  * @description Rute untuk halaman publik (Login/Register/Home).
- *              Jika user sudah terautentikasi:
- *              - Jika ada pending join token -> redirect ke /groups/join?token=...
- *              - Selain itu -> redirect ke /dashboard
+ *              Jika user sudah terautentikasi -> redirect ke /dashboard.
  *
  * Selama sesi masih divalidasi, tampilkan layar loading agar tidak ada
  * flash halaman login/home sebelum status sesi diketahui.
@@ -12,7 +10,6 @@ import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { Loader2, ShieldCheck } from 'lucide-react';
 import { useUser } from '../../context/UserContext';
-import { PENDING_GROUP_JOIN_KEY } from '../../config/sessionKeys';
 
 const GuestRoute = ({ children }) => {
   const { user, loading } = useUser();
@@ -36,16 +33,6 @@ const GuestRoute = ({ children }) => {
   }
 
   if (user) {
-    const pendingToken = sessionStorage.getItem(PENDING_GROUP_JOIN_KEY);
-    if (pendingToken) {
-      // Jangan hapus token di sini - JoinGroupPage yang akan hapus setelah berhasil join.
-      return (
-        <Navigate
-          to={`/groups/join?token=${encodeURIComponent(pendingToken)}`}
-          replace
-        />
-      );
-    }
     return <Navigate to="/dashboard" replace />;
   }
 

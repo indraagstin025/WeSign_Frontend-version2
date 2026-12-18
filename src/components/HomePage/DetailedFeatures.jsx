@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { 
   FileText, 
-  Users, 
+  Layers, 
   History, 
   Bell, 
   ShieldCheck, 
@@ -26,9 +26,9 @@ const features = [
     color: "bg-blue-500/10"
   },
   {
-    title: "Kolaborasi Grup",
-    description: "Buat grup kerja dan undang anggota untuk menandatangani dokumen yang sama secara bersamaan.",
-    icon: <Users className="text-green-500" />,
+    title: "Paket Tanda Tangan Massal",
+    description: "Unggah hingga 5 dokumen PDF sekaligus dan bubuhkan tanda tangan dalam satu alur paket yang efisien.",
+    icon: <Layers className="text-green-500" />,
     color: "bg-green-500/10"
   },
   {

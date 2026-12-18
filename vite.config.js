@@ -29,10 +29,7 @@ export default defineConfig({
             if (id.includes('framer-motion') || id.includes('motion-')) {
               return 'motion-vendor';
             }
-            if (id.includes('socket.io-client') || id.includes('engine.io-client')) {
-              return 'socket-vendor';
-            }
-            if (id.includes('lucide-react') || id.includes('react-draggable') || id.includes('interactjs')) {
+            if (id.includes('lucide-react') || id.includes('react-draggable')) {
               return 'ui-vendor';
             }
             return 'vendor';

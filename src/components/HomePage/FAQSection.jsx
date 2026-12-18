@@ -14,7 +14,7 @@ const faqs = [
   },
   {
     question: "Apakah saya perlu membayar untuk menandatangani dokumen?",
-    answer: "Tidak. Saat ini seluruh fitur WeSign — termasuk tanda tangan personal, paket tanda tangan, kolaborasi grup, dan verifikasi QR publik — dapat digunakan gratis dalam batas kuota akun standar."
+    answer: "Tidak. Saat ini seluruh fitur WeSign — termasuk tanda tangan personal, paket tanda tangan massal, dan verifikasi QR publik — dapat digunakan gratis dalam batas kuota akun standar."
   },
   {
     question: "Dapatkah saya menggunakan WeSign di perangkat seluler?",
@@ -22,7 +22,7 @@ const faqs = [
   },
   {
     question: "Apakah ada batasan jumlah dokumen yang bisa saya simpan atau kirim?",
-    answer: "Setiap akun aktif memiliki kuota standar hingga 200 dokumen personal, 10 grup kolaborasi (hingga 25 anggota dan 100 dokumen per grup), serta hingga 5 dokumen per paket tanda tangan (maksimal 10 MB per file PDF)."
+    answer: "Setiap akun aktif memiliki kuota standar hingga 200 dokumen personal serta hingga 5 dokumen per paket tanda tangan (maksimal 10 MB per file PDF)."
   }
 ];
 

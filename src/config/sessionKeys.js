@@ -7,16 +7,6 @@
  */
 
 /**
- * Token undangan grup yang disimpan saat user klik link join tapi belum login.
- * Dibaca oleh:
- * - LoginPage / useLogin → setelah login, redirect ke /groups/join?token=
- * - useRegister → setelah register, redirect ke /groups/join?token=
- *
- * Di-clear oleh useJoinGroupPage setelah accept invitation berhasil/gagal.
- */
-export const PENDING_GROUP_JOIN_KEY = 'wesign_pending_join_token';
-
-/**
  * Penanda non-sensitif bahwa browser ini pernah memiliki sesi aktif.
  * Dipakai untuk membedakan "belum pernah login" dari "sesi baru saja
  * kedaluwarsa". Cookie sesi sendiri tetap HttpOnly dan tidak bisa dibaca JS.

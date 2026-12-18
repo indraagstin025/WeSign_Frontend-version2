@@ -11,7 +11,6 @@ import {
   User,
   Calendar,
   Hash,
-  Users,
   ArrowLeft,
 } from 'lucide-react';
 import {
@@ -430,29 +429,6 @@ const VerifySignaturePage = () => {
                           </div>
                         )}
                       </dl>
-                    )}
-
-                    {Array.isArray(verificationResult.groupSigners) && verificationResult.groupSigners.length > 0 && (
-                      <div className="pt-3 border-t border-emerald-200/60 dark:border-emerald-800/40 space-y-2">
-                        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                          <Users size={14} /> Seluruh Penandatangan Grup ({verificationResult.groupSigners.length})
-                        </div>
-                        <ul className="space-y-1.5">
-                          {verificationResult.groupSigners.map((signer, idx) => (
-                            <li
-                              key={`${signer.email || signer.name}-${idx}`}
-                              className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs bg-white/80 dark:bg-zinc-900/60 px-3 py-2 rounded-xl border border-emerald-100 dark:border-emerald-900/40"
-                            >
-                              <span className="font-semibold text-zinc-800 dark:text-zinc-100">
-                                {signer.name} <span className="font-normal text-zinc-500">({signer.email})</span>
-                              </span>
-                              <span className="text-zinc-500 dark:text-zinc-400">
-                                {formatDateTime(signer.signedAt)}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
                     )}
                   </section>
                 )}

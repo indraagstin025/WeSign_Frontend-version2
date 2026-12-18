@@ -13,16 +13,11 @@ const ActiveSignings = ({ signings, itemVariants }) => {
       navigate(`/dashboard/packages/sign/${item.id}`);
       return;
     }
-    if (type === 'group' && item?.groupId) {
-      navigate(`/dashboard/groups/${item.groupId}/documents/${item.id}/sign`);
-      return;
-    }
     navigate(`/dashboard/documents/sign/${item.id}`);
   };
 
   const getTypeLabel = (type) => {
     switch (String(type || '').toLowerCase()) {
-      case 'group': return 'Group document';
       case 'package': return 'Package';
       case 'personal': return 'Personal document';
       default: return 'Document';

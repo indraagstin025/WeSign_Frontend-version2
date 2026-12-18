@@ -4,7 +4,6 @@ import {
   LayoutDashboard, 
   PenTool, 
   Package, 
-  Users, 
   FileText, 
   FileCheck, 
   Clock, 
@@ -29,7 +28,6 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
   const menuItems = [
     { title: "Dashboard", icon: <LayoutDashboard size={16} />, path: "/dashboard" },
     { title: "Packages", icon: <Package size={16} />, path: "/dashboard/packages" },
-    { title: "Groups / MultiSign", icon: <Users size={16} />, path: "/dashboard/groups" },
     { title: "Documents", icon: <FileText size={16} />, path: "/dashboard/documents" },
     { title: "Templates", icon: <FileCheck size={16} />, path: "/dashboard/templates", isComingSoon: true },
     { title: "History", icon: <Clock size={16} />, path: "/dashboard/history", isComingSoon: true },

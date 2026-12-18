@@ -25,11 +25,6 @@ const DocumentSigningPage = lazy(() => import('./features/signature/pages/Docume
 const SignPackagePage = lazy(() => import('./features/packages/pages/SignPackagePage'));
 const PackagePreviewPage = lazy(() => import('./features/packages/pages/PackagePreviewPage'));
 const ProfilePage = lazy(() => import('./features/user/pages/ProfilePage'));
-const GroupSigningPage = lazy(() => import('./features/groups/pages/GroupSigningPage'));
-const GroupDetailPage = lazy(() => import('./features/groups/pages/GroupDetailPage'));
-const GroupsPage = lazy(() => import('./features/groups/pages/GroupsPage'));
-const JoinGroupPage = lazy(() => import('./features/groups/pages/JoinGroupPage'));
-const GroupDocumentPreviewPage = lazy(() => import('./features/groups/pages/GroupDocumentPreviewPage'));
 const VerifySignaturePage = lazy(() => import('./features/verification/pages/VerifySignaturePage'));
 
 // Komponen Loading sederhana untuk transisi Lazy Loading
@@ -53,7 +48,7 @@ const AuthExpiredHandler = () => {
 
   useEffect(() => {
     const handleAuthExpired = (e) => {
-      const publicPaths = ['/', '/login', '/register', '/forgot-password', '/verify-email', '/reset-password', '/groups/join'];
+      const publicPaths = ['/', '/login', '/register', '/forgot-password', '/verify-email', '/reset-password'];
 
       // Halaman publik tidak perlu dipaksa ke /login; ProtectedRoute sudah
       // menangani rute yang memang membutuhkan sesi.
@@ -137,8 +132,6 @@ function App() {
               <Route path="profile" element={<ProfilePage />} />
               <Route path="settings" element={<Navigate to="/dashboard/profile" replace />} />
               <Route path="documents/preview/:id" element={<DocumentPreviewPage />} />
-              <Route path="groups" element={<GroupsPage />} />
-              <Route path="groups/:groupId" element={<GroupDetailPage />} />
             </Route>
 
             {/* STANDALONE FOCUSED ROUTES */}
@@ -160,20 +153,7 @@ function App() {
               </ProtectedRoute>
             } />
 
-            <Route path="/dashboard/groups/:groupId/documents/:documentId/sign" element={
-              <ProtectedRoute>
-                <GroupSigningPage />
-              </ProtectedRoute>
-            } />
-
-            <Route path="/dashboard/groups/:groupId/documents/:documentId/preview" element={
-              <ProtectedRoute>
-                <GroupDocumentPreviewPage />
-              </ProtectedRoute>
-            } />
-
-            {/* PUBLIC — Join group via invitation link & QR verification */}
-            <Route path="/groups/join" element={<JoinGroupPage />} />
+            {/* PUBLIC — QR verification */}
             <Route path="/verify/:signatureId" element={<VerifySignaturePage />} />
           </Routes>
         </Suspense>

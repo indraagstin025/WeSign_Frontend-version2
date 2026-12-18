@@ -24,7 +24,6 @@
  * @property {boolean} PROD - True di vite build
  * @property {string} BASE_URL - Base URL aplikasi (default "/")
  * @property {string} [VITE_API_URL] - Override eksplisit untuk API base URL
- * @property {string} [VITE_SOCKET_URL] - Override eksplisit untuk Socket.IO URL (jarang dipakai)
  */
 
 export const LOCAL_API_URL = "http://localhost:3000/api";
@@ -82,23 +81,7 @@ function resolveApiBaseUrl() {
   return resolved;
 }
 
-function resolveSocketUrl(apiBaseUrl) {
-  const envSocketUrl = import.meta.env?.VITE_SOCKET_URL;
-  if (typeof envSocketUrl === "string" && envSocketUrl.trim() !== "") {
-    return envSocketUrl.trim().replace(/\/+$/, "");
-  }
-  if (apiBaseUrl.startsWith("/")) {
-    return (import.meta.env.MODE === "production" ? PRODUCTION_API_URL : LOCAL_API_URL).replace(/\/api\/?$/, "");
-  }
-  return apiBaseUrl.replace(/\/api\/?$/, "");
-}
-
 /**
  * API base URL aktif untuk environment saat ini.
  */
 export const API_BASE_URL = resolveApiBaseUrl();
-
-/**
- * Origin server (tanpa suffix `/api`) — dipakai oleh Socket.IO client.
- */
-export const SOCKET_URL = resolveSocketUrl(API_BASE_URL);
