@@ -164,14 +164,44 @@ export const useUploadDoc = (onSuccess, onClose) => {
     setError(null);
     setUploadProgress(0);
 
-    try {
-      // 1. Coba Direct Upload via Presigned URL (Zero Server RAM Spike)
-      const response = await uploadDocumentDirect(file, title || file.name, type, {
-        onProgress: (percent) => setUploadProgress(percent),
-        hash: fileHash,
-      });
+    const submitLegacyUpload = async () => {
+      const formData = new FormData();
+      formData.append('documentFile', file);
+      formData.append('title', title || file.name);
+      formData.append('type', type);
 
-      if (response.status === 'success') {
+      return uploadDocument(formData, {
+        onProgress: (percent) => setUploadProgress(percent),
+        idempotencyKey:
+          uploadIdempotencyKeyRef.current ||
+          (uploadIdempotencyKeyRef.current = crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`),
+      });
+    };
+
+    try {
+      // 1. Jika browser tidak mendukung WebCrypto (non-HTTPS), langsung pakai Multer
+      //    agar tidak mengunggah file orphan ke Backblaze lalu ditolak /confirm.
+      let response;
+      if (!fileHash) {
+        response = await submitLegacyUpload();
+      } else {
+        try {
+          response = await uploadDocumentDirect(file, title || file.name, type, {
+            onProgress: (percent) => setUploadProgress(percent),
+            hash: fileHash,
+          });
+        } catch (err) {
+          const status = err?.status;
+          const isDeterministicClientError = status >= 400 && status < 500 && status !== 408;
+          if (isDeterministicClientError) {
+            throw err;
+          }
+          log.warn('Direct upload gagal (jaringan/server), mencoba fallback ke legacy upload:', err.message);
+          response = await submitLegacyUpload();
+        }
+      }
+
+      if (response?.status === 'success') {
         setSuccess(true);
         setTimeout(() => {
           onSuccess();
@@ -179,34 +209,6 @@ export const useUploadDoc = (onSuccess, onClose) => {
         }, 1500);
       }
     } catch (err) {
-      log.warn('Direct upload gagal, mencoba fallback ke legacy upload:', err.message);
-
-      // 2. Graceful Fallback ke upload legacy (Multer) jika direct upload terhambat
-      try {
-        const formData = new FormData();
-        formData.append('documentFile', file);
-        formData.append('title', title || file.name);
-        formData.append('type', type);
-
-        const fallbackResponse = await uploadDocument(formData, {
-          onProgress: (percent) => setUploadProgress(percent),
-          idempotencyKey:
-            uploadIdempotencyKeyRef.current ||
-            (uploadIdempotencyKeyRef.current = crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`),
-        });
-
-        if (fallbackResponse.status === 'success') {
-          setSuccess(true);
-          setTimeout(() => {
-            onSuccess();
-            handleClose();
-          }, 1500);
-          return;
-        }
-      } catch (fallbackErr) {
-        log.error('Fallback upload juga gagal:', fallbackErr.message);
-      }
-
       setError(err.message || 'Gagal mengunggah dokumen. Silakan periksa koneksi Anda.');
       setUploadProgress(0);
     } finally {

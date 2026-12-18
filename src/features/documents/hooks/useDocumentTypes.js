@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getDocumentTypes } from '../api/docService';
 
-const FALLBACK_DOCUMENT_TYPES = ['General', 'Group', 'Contract', 'Invoice', 'Certificate'];
+const FALLBACK_DOCUMENT_TYPES = ['General', 'Contract', 'Invoice', 'Certificate'];
 
 const DOCUMENT_TYPE_LABELS = {
   General: 'Umum (General)',

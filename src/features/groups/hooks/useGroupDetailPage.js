@@ -284,11 +284,15 @@ export function useGroupDetailPage() {
   //   raw saja sudah cukup karena summary endpoint sudah include adminId.
   const isAdmin = useMemo(
     () =>
-      groupData?.adminId != null &&
-      currentUser?.id != null &&
-      String(groupData.adminId) === String(currentUser.id),
-    [groupData?.adminId, currentUser?.id]
+      groupData?.viewerRole === 'admin_group' ||
+      (groupData?.adminId != null &&
+        currentUser?.id != null &&
+        String(groupData.adminId) === String(currentUser.id)),
+    [groupData?.viewerRole, groupData?.adminId, currentUser?.id]
   );
+
+  const viewerRole = groupData?.viewerRole || (isAdmin ? 'admin_group' : 'member');
+  const isViewer = viewerRole === 'viewer';
 
   const getMySignerStatus = useCallback(
     (doc) => {
@@ -577,6 +581,8 @@ export function useGroupDetailPage() {
       loading,
       error,
       isAdmin,
+      viewerRole,
+      isViewer,
       isUploadModalOpen,
       manageSignersDoc,
       deleteTarget,

@@ -118,22 +118,22 @@ export const socketService = {
       connectionCallbacks.forEach((cb) => cb({ connected: false, error: err.message }));
     });
 
+    // ── Event: Session Expired (admin kick, suspend/delete, 10h expiry) ──────
+    socket.on('session_expired', (data) => {
+      log.warn('Sesi socket berakhir dari server:', data?.reason || data?.message);
+      socketService.disconnect();
+      sessionManager.expireSession({ reason: data?.reason || 'session-expired' });
+    });
+
     // ── Event: Disconnected ───────────────────────────────────────────────────
     socket.on('disconnect', (reason) => {
       log.warn('Terputus:', reason);
       connectionCallbacks.forEach((cb) => cb({ connected: false, reason }));
 
-      if (reason === 'io server disconnect') {
+      if (reason === 'io server disconnect' && socket && sessionManager.hasSessionHint()) {
         socket.connect();
       }
     });
-
-    // ── Network online/offline detection ──────────────────────────────────────
-    if (typeof window !== 'undefined') {
-      window.addEventListener('online', () => {
-        if (socket && !socket.connected) socket.connect();
-      });
-    }
 
     return socket;
   },
@@ -322,3 +322,14 @@ export const socketService = {
 
   getSocket: () => socket,
 };
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('wesign:auth-cleanup', () => {
+    socketService.disconnect();
+  });
+  window.addEventListener('online', () => {
+    if (socket && !socket.connected && sessionManager.hasSessionHint()) {
+      socket.connect();
+    }
+  });
+}

@@ -90,7 +90,7 @@ export async function uploadDocumentDirect(file, title, type = 'General', option
     method: 'POST',
     body: {
       fileName: file.name,
-      contentType: file.type || 'application/pdf',
+      contentType: 'application/pdf',
     },
   });
   const ticketMs = performance.now() - tTicketStart;
@@ -102,7 +102,7 @@ export async function uploadDocumentDirect(file, title, type = 'General', option
   await new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', uploadUrl, true);
-    xhr.setRequestHeader('Content-Type', file.type || 'application/pdf');
+    xhr.setRequestHeader('Content-Type', 'application/pdf');
 
     if (xhr.upload && onProgress) {
       xhr.upload.onprogress = (event) => {

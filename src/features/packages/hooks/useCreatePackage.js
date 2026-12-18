@@ -85,8 +85,8 @@ export const useCreatePackage = (onSuccess, onClose) => {
         setError('Beberapa file ditolak. Hanya diperbolehkan dokumen PDF.');
         continue;
       }
-      if (f.size > 50 * 1024 * 1024) {
-        setError(`File ${f.name} melebihi kapasitas 50MB.`);
+      if (f.size > 10 * 1024 * 1024) {
+        setError(`File ${f.name} melebihi kapasitas maksimal 10MB.`);
         continue;
       }
 
@@ -169,36 +169,47 @@ export const useCreatePackage = (onSuccess, onClose) => {
     setLoading(true);
     setError(null);
 
-    // Hitung SHA-256 hash dokumen di browser (0 RAM overhead di server)
-    const fileHashes = {};
+    // Hitung SHA-256 hash dokumen di browser (index-aligned agar aman untuk nama file duplikat)
+    const fileHashes = [];
     for (const file of files) {
-      const hash = await calculateSha256(file);
-      if (hash) fileHashes[file.name] = hash;
+      fileHashes.push(await calculateSha256(file));
     }
+    const allHashesReady = fileHashes.every(Boolean);
+    const idempotencyKey =
+      uploadIdempotencyKeyRef.current ||
+      (uploadIdempotencyKeyRef.current = crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`);
+
+    const submitLegacyPackageUpload = () => {
+      const formData = new FormData();
+      formData.append('title', title || (files[0] ? `Paket: ${files[0].name.replace(/\.[^/.]+$/, '')}` : 'Paket Dokumen'));
+      formData.append('label', category);
+      files.forEach((file) => {
+        formData.append('documentFiles', file);
+      });
+
+      return uploadPackageDocuments(formData, { idempotencyKey });
+    };
 
     try {
       let response;
-      try {
-        // Coba Direct Upload ke Backblaze B2 via Presigned URLs
-        response = await uploadPackageDirect(files, title, category, {
-          fileHashes,
-        });
-      } catch (directErr) {
-        logger.warn('Direct upload paket ke Backblaze gagal, beralih ke upload server:', directErr.message);
-
-        // Fallback: Legacy upload via Express Multer
-        const formData = new FormData();
-        formData.append('title', title || (files[0] ? `Paket: ${files[0].name.replace(/\.[^/.]+$/, '')}` : 'Paket Dokumen'));
-        formData.append('label', category);
-        files.forEach((file) => {
-          formData.append('documentFiles', file);
-        });
-
-        response = await uploadPackageDocuments(formData, {
-          idempotencyKey:
-            uploadIdempotencyKeyRef.current ||
-            (uploadIdempotencyKeyRef.current = crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`),
-        });
+      if (!allHashesReady) {
+        response = await submitLegacyPackageUpload();
+      } else {
+        try {
+          // Coba Direct Upload ke Backblaze B2 via Presigned URLs
+          response = await uploadPackageDirect(files, title, category, {
+            fileHashes,
+            idempotencyKey,
+          });
+        } catch (directErr) {
+          const status = directErr?.status;
+          const isDeterministicClientError = status >= 400 && status < 500 && status !== 408;
+          if (isDeterministicClientError) {
+            throw directErr;
+          }
+          logger.warn('Direct upload paket ke Backblaze gagal, beralih ke upload server:', directErr.message);
+          response = await submitLegacyPackageUpload();
+        }
       }
 
       if (response?.status === 'success') {

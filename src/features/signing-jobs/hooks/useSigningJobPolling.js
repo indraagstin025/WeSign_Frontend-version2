@@ -33,6 +33,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "react-toastify";
 import {
   getSigningJob,
   retrySigningJob,
@@ -45,9 +46,13 @@ const DEFAULT_MAX_INTERVAL_MS = 5000;
 
 const BACKOFF_LADDER = [1500, 2500, 4000, 5000];
 
+const TRANSIENT_POLL_STATUSES = new Set([408, 429, 502, 503, 504]);
+
 const isNetworkOrTimeoutError = (err) => {
   if (!err) return false;
   if (typeof navigator !== "undefined" && !navigator.onLine) return true;
+  const httpStatus = err?.status || err?.response?.status;
+  if (TRANSIENT_POLL_STATUSES.has(httpStatus)) return true;
   const message = String(err.message || "").toLowerCase();
   return (
     message.includes("koneksi") ||
@@ -267,22 +272,32 @@ export function useSigningJobPolling({
 
   const retry = useCallback(async () => {
     if (!jobId) return null;
-    const res = await retrySigningJob(jobId);
-    setJob(res?.data || null);
-    completedFiredRef.current = false;
-    setIsPolling(true);
-    backoffStepRef.current = 0;
-    scheduleNext(initialIntervalMs);
-    return res?.data || null;
+    try {
+      const res = await retrySigningJob(jobId);
+      setJob(res?.data || null);
+      completedFiredRef.current = false;
+      setIsPolling(true);
+      backoffStepRef.current = 0;
+      scheduleNext(initialIntervalMs);
+      return res?.data || null;
+    } catch (err) {
+      toast.error(err?.message || "Gagal mengulang permintaan tanda tangan.");
+      throw err;
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobId, initialIntervalMs]);
 
   const cancel = useCallback(async () => {
     if (!jobId) return null;
-    const res = await cancelSigningJob(jobId);
-    setJob(res?.data || null);
-    setIsPolling(false);
-    return res?.data || null;
+    try {
+      const res = await cancelSigningJob(jobId);
+      setJob(res?.data || null);
+      setIsPolling(false);
+      return res?.data || null;
+    } catch (err) {
+      toast.error(err?.message || "Gagal membatalkan permintaan tanda tangan.");
+      throw err;
+    }
   }, [jobId]);
 
   return {

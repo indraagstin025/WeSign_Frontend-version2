@@ -24,7 +24,7 @@ export async function uploadPackageDocuments(formData, options = {}) {
  * @returns {Promise<Object>} Package yang baru dibuat
  */
 export async function uploadPackageDirect(files, title, category = 'General', options = {}) {
-  const { onProgress, fileHashes = {} } = options;
+  const { onProgress, fileHashes = [], idempotencyKey } = options;
 
   // 1. Dapatkan Batch Presigned URLs dari backend
   const ticketRes = await apiFetch('/packages/presigned-urls', {
@@ -32,7 +32,7 @@ export async function uploadPackageDirect(files, title, category = 'General', op
     body: {
       files: files.map((f) => ({
         fileName: f.name,
-        contentType: f.type || 'application/pdf',
+        contentType: 'application/pdf',
       })),
     },
   });
@@ -55,11 +55,11 @@ export async function uploadPackageDirect(files, title, category = 'General', op
   };
 
   const uploadPromises = items.map((item, idx) => {
-    const file = files.find((f) => f.name === item.fileName) || files[idx];
+    const file = files[idx] || files.find((f) => f.name === item.fileName);
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open('PUT', item.uploadUrl, true);
-      xhr.setRequestHeader('Content-Type', file.type || 'application/pdf');
+      xhr.setRequestHeader('Content-Type', 'application/pdf');
 
       if (xhr.upload) {
         xhr.upload.onprogress = (event) => {
@@ -89,14 +89,17 @@ export async function uploadPackageDirect(files, title, category = 'General', op
   await Promise.all(uploadPromises);
 
   // 3. Konfirmasi ke backend
-  const documentsPayload = items.map((item) => ({
+  const documentsPayload = items.map((item, idx) => ({
     fileName: item.fileName,
     filePath: item.filePath,
-    hash: fileHashes[item.fileName] || null,
+    hash: Array.isArray(fileHashes)
+      ? (fileHashes[idx] || null)
+      : (fileHashes[item.fileName] || null),
   }));
 
   return apiFetch('/packages/confirm-upload', {
     method: 'POST',
+    idempotencyKey,
     body: {
       title: title || (files[0] ? `Paket: ${files[0].name.replace(/\.[^/.]+$/, '')}` : 'Paket Dokumen'),
       label: category || 'General',
@@ -144,6 +147,13 @@ export async function getAllPackages({ page = 1, limit = 5, status = '', search 
 const _packageDetailsInFlight = new Map();
 const _packageDetailsCache = new Map(); // { id: { data, expiresAt } }
 const PACKAGE_CACHE_TTL_MS = 30 * 1000;
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('wesign:auth-cleanup', () => {
+    _packageDetailsCache.clear();
+    _packageDetailsInFlight.clear();
+  });
+}
 
 export async function getPackageDetails(packageId) {
   if (!packageId) throw new Error('packageId required');

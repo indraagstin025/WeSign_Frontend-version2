@@ -48,7 +48,7 @@ const PackageTable = ({ packages, onAction, isTrashMode = false }) => {
           const signedCount = pkg.signedCount || 0;
           const docCount = pkg.documentCount || 0;
           const statusKey = pkg.status?.toLowerCase();
-          const canSign = statusKey === 'draft';
+          const canSign = statusKey === 'draft' || statusKey === 'partial_failure';
 
           return (
             <div
@@ -189,7 +189,7 @@ const PackageTable = ({ packages, onAction, isTrashMode = false }) => {
           const badge = getPackageStatusBadge(pkg.status);
           const labelCls = getPackageLabelClass(pkg.label);
           const statusKey = pkg.status?.toLowerCase();
-          const canSign = statusKey === 'draft';
+          const canSign = statusKey === 'draft' || statusKey === 'partial_failure';
           return (
             <div
               key={pkg.id}

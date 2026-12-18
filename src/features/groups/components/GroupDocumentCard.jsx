@@ -18,6 +18,7 @@ import RejectReasonModal from './RejectReasonModal';
 const GroupDocumentCard = ({
   doc,
   isAdmin,
+  viewerRole = null,
   myStatus,
   currentUserId,
   isFinalizing,
@@ -44,7 +45,7 @@ const GroupDocumentCard = ({
     // Note: `status` di-supply oleh hook tapi tidak dipakai di sini lagi
     // — pakai `badge` dari getGroupDocumentStatus yang sudah include
     // semua status keys (DRAFT/PENDING/PROCESSING/SIGNED/COMPLETED/REJECTED).
-  } = useGroupDocumentCardState({ doc, isAdmin, myStatus, currentUserId });
+  } = useGroupDocumentCardState({ doc, isAdmin, viewerRole, myStatus, currentUserId });
 
   // [H-1] Status badge dari centralized config (constants/groupDocumentStatus.js).
   // Sebelumnya STATUS_BADGE inline di sini, useGroupDocumentCardState dan

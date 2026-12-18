@@ -67,7 +67,7 @@ const CreatePackageModal = ({ isOpen, onClose, onSuccess }) => {
             </div>
             <div>
               <h3 className="text-lg font-bold text-zinc-900 dark:text-white font-heading tracking-tight text-left">Buat Paket Baru</h3>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 text-left">Maksimal 5 dokumen • Hingga 50MB per file • PDF Digital</p>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 text-left">Maksimal 5 dokumen • Hingga 10MB per file • PDF Digital</p>
             </div>
           </div>
           <button 
@@ -117,7 +117,7 @@ const CreatePackageModal = ({ isOpen, onClose, onSuccess }) => {
                       Tarik & Lepas File PDF ke Sini
                     </p>
                     <p className="text-[12px] text-zinc-500 mt-1 max-w-sm font-medium leading-relaxed">
-                      Atau klik untuk menelusuri. Maksimal <strong className="text-primary font-bold">5 dokumen</strong> sekaligus (Hingga <strong className="text-primary font-bold">50MB per file</strong>).
+                      Atau klik untuk menelusuri. Maksimal <strong className="text-primary font-bold">5 dokumen</strong> sekaligus (Hingga <strong className="text-primary font-bold">10MB per file</strong>).
                     </p>
                   </div>
                   <input 

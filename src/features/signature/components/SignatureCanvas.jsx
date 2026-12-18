@@ -240,10 +240,10 @@ const SignatureCanvas = ({ isOpen, onClose, onSave, savedAssets = [], onDeleteAs
                     <>
                       <label className="px-8 py-3 bg-white dark:bg-zinc-800 border border-rose-500 text-rose-500 rounded-xl font-bold text-sm cursor-pointer hover:bg-rose-500 hover:text-white transition-all shadow-sm">
                         Unggah tanda tangan
-                        <input type="file" className="hidden" accept="image/*" onChange={actions.handleFileUpload} />
+                        <input type="file" className="hidden" accept="image/png,image/jpeg" onChange={actions.handleFileUpload} />
                       </label>
                       <p className="text-zinc-400 dark:text-zinc-500 font-medium">atau jatuhkan file di sini</p>
-                      <p className="text-[10px] text-zinc-300 dark:text-zinc-600 font-bold uppercase tracking-widest mt-2 text-center">Format yang diterima: <span className="text-zinc-400 dark:text-zinc-500">PNG, JPG dan SVG</span></p>
+                      <p className="text-[10px] text-zinc-300 dark:text-zinc-600 font-bold uppercase tracking-widest mt-2 text-center">Format yang diterima: <span className="text-zinc-400 dark:text-zinc-500">PNG atau JPG (Maks. 2 MB)</span></p>
                     </>
                   )}
                 </div>

@@ -142,14 +142,7 @@ export function useUploadGroupDoc({ groupId, members = [], isOpen, onSuccess, on
       // Hitung SHA-256 hash file di browser (0 RAM spike di server)
       const hash = await calculateSha256(file);
 
-      let res;
-      try {
-        // Coba Direct Upload ke Backblaze B2 via Presigned URL
-        res = await uploadGroupDocumentDirect(groupId, file, title.trim(), selectedSigners, { hash });
-      } catch (directErr) {
-        console.warn('Direct upload grup ke Backblaze gagal, beralih ke upload server:', directErr.message);
-
-        // Fallback: Legacy upload via Multer
+      const submitLegacyUpload = () => {
         const formData = new FormData();
         formData.append('file', file);
         formData.append('title', title.trim());
@@ -157,11 +150,29 @@ export function useUploadGroupDoc({ groupId, members = [], isOpen, onSuccess, on
           formData.append('signerUserIds', JSON.stringify(selectedSigners));
         }
 
-        res = await uploadGroupDocument(groupId, formData, {
+        return uploadGroupDocument(groupId, formData, {
           idempotencyKey:
             uploadIdempotencyKeyRef.current ||
             (uploadIdempotencyKeyRef.current = crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`),
         });
+      };
+
+      let res;
+      if (!hash) {
+        res = await submitLegacyUpload();
+      } else {
+        try {
+          // Coba Direct Upload ke Backblaze B2 via Presigned URL
+          res = await uploadGroupDocumentDirect(groupId, file, title.trim(), selectedSigners, { hash });
+        } catch (directErr) {
+          const status = directErr?.status;
+          const isDeterministicClientError = status >= 400 && status < 500 && status !== 408;
+          if (isDeterministicClientError) {
+            throw directErr;
+          }
+          console.warn('Direct upload grup ke Backblaze gagal, beralih ke upload server:', directErr.message);
+          res = await submitLegacyUpload();
+        }
       }
 
       if (res.status === 'success') {

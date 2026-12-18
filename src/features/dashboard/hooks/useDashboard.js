@@ -45,7 +45,7 @@ const normalizeDashboardSummary = (summary = {}) => {
   const actions = Array.isArray(summary.actions) ? summary.actions : [];
   const activities = Array.isArray(summary.activities) ? summary.activities : [];
   const activeSignings = actions
-    .filter((item) => ['NEED_SIGNATURE', 'NEED_YOUR_SIGNATURE', 'DRAFT'].includes(item?.status))
+    .filter((item) => ['NEED_SIGNATURE', 'NEED_YOUR_SIGNATURE', 'DRAFT', 'PENDING'].includes(item?.status))
     .map(normalizeActionItem);
 
   const waiting = Number(summary.counts?.waiting || 0);
@@ -53,6 +53,7 @@ const normalizeDashboardSummary = (summary = {}) => {
   const completed = Number(summary.counts?.completed || 0);
 
   return {
+    partial: Boolean(summary.partial),
     counts: {
       waiting,
       process,

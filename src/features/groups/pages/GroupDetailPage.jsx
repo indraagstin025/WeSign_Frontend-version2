@@ -146,9 +146,7 @@ const GroupDetailPage = () => {
 
   const memberCount = groupData?.members?.length || 0;
   const docCount = docMeta.total || 0;
-  const createdMonth = groupData?.createdAt
-    ? new Date(groupData.createdAt).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }).toUpperCase()
-    : '-';
+  const isViewer = Boolean(state.isViewer);
 
   return (
     <div className="flex-1 overflow-y-auto bg-zinc-50 dark:bg-zinc-950 no-scrollbar">
@@ -213,12 +211,14 @@ const GroupDetailPage = () => {
                 <UserPlus size={14} /> Invite
               </button>
             )}
-            <button
-              onClick={actions.openUploadModal}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold border-none cursor-pointer shadow-md shadow-emerald-500/20 transition-all active:scale-95"
-            >
-              <FilePlus size={14} /> New Document
-            </button>
+            {!isViewer && (
+              <button
+                onClick={actions.openUploadModal}
+                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold border-none cursor-pointer shadow-md shadow-emerald-500/20 transition-all active:scale-95"
+              >
+                <FilePlus size={14} /> New Document
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -322,6 +322,7 @@ const GroupDetailPage = () => {
                     key={doc.id}
                     doc={doc}
                     isAdmin={isAdmin}
+                    viewerRole={state.viewerRole}
                     myStatus={actions.getMySignerStatus(doc)}
                     currentUserId={currentUser?.id}
                     isFinalizing={isFinalizing === doc.id}
@@ -346,7 +347,7 @@ const GroupDetailPage = () => {
                 <p className="text-[11px] text-zinc-400 mb-5">
                   {docSearch ? `Tidak ada dokumen dengan kata kunci "${docSearch}"` : 'Mulai dengan mengunggah dokumen pertama.'}
                 </p>
-                {!docSearch && (
+                {!docSearch && !isViewer && (
                   <button
                     onClick={actions.openUploadModal}
                     className="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-[11px] font-bold border-none cursor-pointer shadow-md shadow-emerald-500/20"

@@ -12,27 +12,29 @@ import { getGroupDocumentStatus } from '../constants/groupDocumentStatus';
  * @param {string} [args.myStatus]
  * @param {string} [args.currentUserId] - Dipakai untuk derivasi `isUploader` (izin delete).
  */
-export function useGroupDocumentCardState({ doc, isAdmin = false, myStatus, currentUserId }) {
+export function useGroupDocumentCardState({ doc, isAdmin = false, viewerRole = null, myStatus, currentUserId }) {
   return useMemo(() => {
     const docStatus = doc?.status?.toUpperCase();
     const signedCount = doc?.signerRequests?.filter((s) => s.status?.toUpperCase() === 'SIGNED').length || 0;
     const totalSigners = doc?.signerRequests?.length || 0;
-    const allSigned = totalSigners > 0 && signedCount === totalSigners;
+    const hasRejected = doc?.signerRequests?.some((s) => s.status?.toUpperCase() === 'REJECTED') || false;
+    const allSigned = totalSigners > 0 && signedCount === totalSigners && !hasRejected;
     const isCompleted = docStatus === 'COMPLETED';
+    const isFinalizing = docStatus === 'FINALIZING';
+    const isLocked = isCompleted || isFinalizing || docStatus === 'EXPIRED' || docStatus === 'ARCHIVED';
+    const isViewer = viewerRole === 'viewer';
 
-    // Otorisasi delete: uploader dokumen ATAU admin grup. Tidak terikat status
-    // dokumen — admin/uploader tetap dapat menghapus dokumen final bila perlu
-    // (contoh: dokumen salah, perlu di-takedown). Backend sudah enforce ini.
+    // Otorisasi delete: uploader dokumen (non-viewer) ATAU admin grup, tidak saat finalizing.
     const isUploader =
       doc?.userId != null &&
       currentUserId != null &&
       String(doc.userId) === String(currentUserId);
 
-    const canFinalize = isAdmin && allSigned && !isCompleted;
+    const canFinalize = isAdmin && allSigned && !isLocked && docStatus !== 'REJECTED';
     const canSignNow = myStatus === 'PENDING' && docStatus === 'PENDING';
     const canDownload = isCompleted;
-    const canManageSigners = isAdmin && !isCompleted;
-    const canDelete = isAdmin || isUploader;
+    const canManageSigners = isAdmin && !isLocked;
+    const canDelete = !isViewer && !isFinalizing && (isAdmin || isUploader);
     // [H-1] Pakai centralized status config dari constants/groupDocumentStatus.js
     const status = getGroupDocumentStatus(docStatus);
 
@@ -50,5 +52,5 @@ export function useGroupDocumentCardState({ doc, isAdmin = false, myStatus, curr
       canDelete,
       status,
     };
-  }, [doc, isAdmin, myStatus, currentUserId]);
+  }, [doc, isAdmin, viewerRole, myStatus, currentUserId]);
 }

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUser } from '../../../context/UserContext';
-import { getAllGroups, createGroup } from '../api/groupService';
+import { getAllGroups, createGroup, invalidateAllGroupsCache } from '../api/groupService';
 import { socketService } from '../../../services/socketService';
 import { GROUP_NAME_MAX, validateGroupName } from '../utils/groupValidation';
 
@@ -101,7 +101,10 @@ export function useGroupsPage() {
     const joinedGroupIds = groups.map((g) => g.id);
     joinedGroupIds.forEach((gId) => socketService.joinGroupRoom(gId));
 
-    const silentRefresh = () => fetchGroups(true);
+    const silentRefresh = () => {
+      invalidateAllGroupsCache();
+      fetchGroups(true);
+    };
     socketService.on('group_member_update', silentRefresh);
     socketService.on('group_document_update', silentRefresh);
     socketService.on('group_info_update', silentRefresh);
@@ -164,7 +167,9 @@ export function useGroupsPage() {
 
   // ── Helpers ───────────────────────────────────────────────────────────────
   const getCardTheme = (idx) => CARD_THEMES[idx % CARD_THEMES.length];
-  const isAdminOf = (group) => String(group.adminId) === String(currentUser?.id);
+  const isAdminOf = (group) =>
+    group.viewerRole === 'admin_group' ||
+    String(group.ownerId ?? group.adminId) === String(currentUser?.id);
 
   return {
     state: {

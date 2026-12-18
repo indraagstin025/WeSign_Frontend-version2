@@ -315,8 +315,14 @@ export const useDocumentSigner = (documentId) => {
           sessionStorage.setItem('wesign_just_signed', documentId);
           sessionStorage.setItem('wesign_just_signed_counters', documentId);
         } catch { /* noop */ }
+        const accessCode = data.accessCode || null;
         setStatusModal({
-          isOpen: true, type: 'success', title: 'Berhasil!', message: 'Dokumen telah ditandatangani.',
+          isOpen: true,
+          type: 'success',
+          title: 'Berhasil!',
+          message: accessCode
+            ? `Dokumen telah ditandatangani. PIN / Kode Akses Verifikasi: ${accessCode}`
+            : 'Dokumen telah ditandatangani.',
           onConfirm: () => navigate('/dashboard/documents')
         });
       }

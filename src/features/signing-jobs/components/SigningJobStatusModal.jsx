@@ -16,7 +16,7 @@
  *   labels           - { processingHint?: string }
  */
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import {
   CheckCircle2,
   XCircle,
@@ -83,9 +83,44 @@ const SigningJobStatusModal = ({
   onConfirmDone,
   labels = {},
 }) => {
+  const [isActionPending, setIsActionPending] = useState(false);
+  const [actionError, setActionError] = useState(null);
+
+  useEffect(() => {
+    setActionError(null);
+    setIsActionPending(false);
+  }, [job?.id, job?.status, isOpen]);
+
   if (!isOpen) return null;
 
+  const handleRetryClick = async () => {
+    if (!onRetry || isActionPending) return;
+    setIsActionPending(true);
+    setActionError(null);
+    try {
+      await onRetry();
+    } catch (err) {
+      setActionError(err?.message || "Gagal mengulang pekerjaan. Silakan coba lagi.");
+    } finally {
+      setIsActionPending(false);
+    }
+  };
+
+  const handleCancelClick = async () => {
+    if (!onCancel || isActionPending) return;
+    setIsActionPending(true);
+    setActionError(null);
+    try {
+      await onCancel();
+    } catch (err) {
+      setActionError(err?.message || "Gagal membatalkan pekerjaan.");
+    } finally {
+      setIsActionPending(false);
+    }
+  };
+
   const status = job?.status || "queued";
+  const accessCode = job?.result?.accessCode || null;
   const progress = Math.max(0, Math.min(100, Number(job?.progress || 0)));
   const errorMessage = job?.errorMessage;
   const retryable = !!job?.retryable;
@@ -227,14 +262,20 @@ const SigningJobStatusModal = ({
                   Percobaan ke-{job.attemptCount}
                 </p>
               )}
+              {actionError && (
+                <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400 mb-3 px-2">
+                  {actionError}
+                </p>
+              )}
               <div className="w-full flex flex-col gap-2 mt-2">
                 {retryable && onRetry && (
                   <button
                     type="button"
-                    onClick={onRetry}
-                    className={`w-full py-3 rounded-2xl text-sm font-black uppercase tracking-widest text-white transition-all shadow-xl border-none cursor-pointer active:scale-95 ${tone.button}`}
+                    disabled={isActionPending}
+                    onClick={handleRetryClick}
+                    className={`w-full py-3 rounded-2xl text-sm font-black uppercase tracking-widest text-white transition-all shadow-xl border-none cursor-pointer active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed ${tone.button}`}
                   >
-                    Coba Lagi
+                    {isActionPending ? "Memproses..." : "Coba Lagi"}
                   </button>
                 )}
                 <button
@@ -267,9 +308,19 @@ const SigningJobStatusModal = ({
           {/* Completed */}
           {status === "completed" && (
             <>
-              <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400 leading-relaxed mb-4 px-2">
+              <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400 leading-relaxed mb-3 px-2">
                 {labels.completedMessage || "Dokumen Anda telah berhasil ditandatangani."}
               </p>
+              {accessCode && (
+                <div className="w-full mb-4 px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 text-center">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                    PIN / Kode Akses Verifikasi
+                  </p>
+                  <p className="text-lg font-mono font-black tracking-widest text-emerald-900 dark:text-emerald-200 mt-0.5 select-all">
+                    {accessCode}
+                  </p>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={onConfirmDone || onClose}
@@ -282,13 +333,21 @@ const SigningJobStatusModal = ({
 
           {/* Optional cancel button while queued */}
           {status === "queued" && onCancel && (
-            <button
-              type="button"
-              onClick={onCancel}
-              className="mt-3 text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:underline border-none bg-transparent cursor-pointer"
-            >
-              Batalkan permintaan
-            </button>
+            <>
+              {actionError && (
+                <p role="alert" className="mt-2 text-xs font-medium text-rose-600 dark:text-rose-400 px-2">
+                  {actionError}
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={isActionPending}
+                onClick={handleCancelClick}
+                className="mt-3 text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:underline border-none bg-transparent cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isActionPending ? "Membatalkan..." : "Batalkan permintaan"}
+              </button>
+            </>
           )}
         </div>
       </div>

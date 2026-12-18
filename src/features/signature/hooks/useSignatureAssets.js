@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { toast } from 'react-toastify';
 import { getMyAssets, uploadAsset, deleteAsset, setAssetDefault } from '../api/signatureAssetService';
 import { createLogger } from '../../../utils/logger';
 
@@ -67,6 +68,7 @@ export const useSignatureAssets = () => {
       }
     } catch (err) {
       log.error('Upload failed:', err.message);
+      toast.error(err.message || 'Gagal menyimpan aset tanda tangan.');
     }
     return null;
   };
@@ -80,6 +82,7 @@ export const useSignatureAssets = () => {
       setAssets(prev => prev.filter(a => a.id !== id));
     } catch (err) {
       log.error('Delete failed:', err.message);
+      toast.error(err.message || 'Gagal menghapus aset tanda tangan.');
     }
   };
 
@@ -97,6 +100,7 @@ export const useSignatureAssets = () => {
       }
     } catch (err) {
       log.error('Set default failed:', err.message);
+      toast.error(err.message || 'Gagal mengatur aset default.');
     }
   };
 

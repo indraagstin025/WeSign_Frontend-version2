@@ -80,28 +80,45 @@ export const useSignatureModal = (isOpen, onSave, onClose) => {
     const file = e.target.files[0];
     if (!file) return;
 
-    // [H-4] Replace blocking alert dengan toast.error. Alert blocking,
-    // tidak ter-styled, beda di Chrome/Safari/Firefox, dan bisa
-    // freeze UI saat user upload file gede di hp lambat.
-    const MAX_SIZE = 5 * 1024 * 1024; // 2 MB
+    const MAX_SIZE = 2 * 1024 * 1024; // 2 MB (sesuai batas backend signature assets)
     if (file.size > MAX_SIZE) {
-      toast.error('Ukuran file maksimal 5 MB. Pilih file yang lebih kecil atau kompres dulu.');
-      // Reset input agar user bisa pilih file lagi (kalau sama, browser
-      // tidak fire onChange karena value tidak berubah).
+      toast.error('Ukuran file maksimal 2 MB. Pilih file yang lebih kecil atau kompres dulu.');
       e.target.value = '';
       return;
     }
 
-    // Validasi tipe file (defense in depth — accept attribute di <input>
-    // bisa di-bypass user yang ganti tipe file via "All files" picker).
-    if (!file.type.startsWith('image/')) {
-      toast.error('Hanya file gambar yang diizinkan (PNG, JPG, dll).');
+    // Hanya PNG/JPG karena PDF signing (pdf-lib) hanya mendukung embed PNG dan JPEG.
+    const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/jpg'];
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      toast.error('Format tidak didukung. Gunakan gambar PNG atau JPG.');
       e.target.value = '';
       return;
     }
 
     const reader = new FileReader();
-    reader.onload = (event) => setUploadedImage(event.target.result);
+    reader.onload = (event) => {
+      const rawDataUrl = event.target.result;
+      // Jika data URL melebihi batas payload signing backend (~500KB / 700k chars), kompres via canvas
+      if (typeof rawDataUrl === 'string' && rawDataUrl.length > 600_000) {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 900;
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const outputMime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+          const compressed = canvas.toDataURL(outputMime, 0.85);
+          setUploadedImage(compressed.length <= 650_000 ? compressed : canvas.toDataURL('image/jpeg', 0.78));
+        };
+        img.onerror = () => setUploadedImage(rawDataUrl);
+        img.src = rawDataUrl;
+        return;
+      }
+      setUploadedImage(rawDataUrl);
+    };
     reader.onerror = () => {
       toast.error('Gagal membaca file. Coba pilih ulang atau pakai file lain.');
     };

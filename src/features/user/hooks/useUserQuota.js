@@ -29,7 +29,12 @@ const _isCacheValid = () =>
 export const invalidateUserQuotaCache = () => {
   _cachedQuota = null;
   _cachedAt = 0;
+  _inFlight = null;
 };
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('wesign:auth-cleanup', invalidateUserQuotaCache);
+}
 
 /**
  * @hook useUserQuota

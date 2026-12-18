@@ -11,7 +11,7 @@ import OverviewChart from '../components/OverviewChart';
 import QuickActions from '../components/QuickActions';
 
 const OverviewPage = () => {
-  const { counts, recentDocuments, activeSignings, loading, error } = useDashboard();
+  const { counts, recentDocuments, activeSignings, partial, loading, error } = useDashboard();
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -47,8 +47,14 @@ const OverviewPage = () => {
           <DashboardHeader itemVariants={itemVariants} />
 
           {error && (
-            <div className="rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+            <div role="alert" className="rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
               {error}
+            </div>
+          )}
+
+          {!error && partial && (
+            <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800/40 px-4 py-3 text-sm font-medium text-amber-800 dark:text-amber-200">
+              Sebagian data ringkasan dashboard sedang tidak tersedia sementara. Coba muat ulang beberapa saat lagi.
             </div>
           )}
 

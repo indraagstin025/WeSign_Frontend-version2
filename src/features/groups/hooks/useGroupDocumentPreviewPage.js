@@ -131,14 +131,16 @@ export function useGroupDocumentPreviewPage() {
       (sr) => String(sr.userId) === String(currentUser?.id)
     );
     const myStatus = mySignerRecord?.status?.toUpperCase() || null;
-    const canSign = myStatus === 'PENDING' && !isFinal;
+    const docStatusUpper = String(doc?.status || '').toUpperCase();
+    const canSign = myStatus === 'PENDING' && docStatusUpper === 'PENDING' && !isFinal;
 
     const isAdmin =
-      groupData?.adminId != null &&
-      currentUser?.id != null &&
-      String(groupData.adminId) === String(currentUser.id);
+      groupData?.viewerRole === 'admin_group' ||
+      (groupData?.adminId != null &&
+        currentUser?.id != null &&
+        String(groupData.adminId) === String(currentUser.id));
 
-    const docStatusKey = isFinal ? 'COMPLETED' : (doc?.status?.toUpperCase() || 'PENDING');
+    const docStatusKey = isFinal ? 'COMPLETED' : (docStatusUpper || 'PENDING');
     // [H-1] Pakai centralized status config (label COMPLETED diubah dari
     // "Finalized" ke "Selesai" untuk konsistensi dengan badge di card).
     const docStatusCfg = getGroupDocumentStatus(docStatusKey);
@@ -157,7 +159,7 @@ export function useGroupDocumentPreviewPage() {
       docStatusCfg,
       signUrl,
     };
-  }, [doc, currentUser?.id, groupData?.adminId, groupId, documentId]);
+  }, [doc, currentUser?.id, groupData?.adminId, groupData?.viewerRole, groupId, documentId]);
 
   return {
     state: {

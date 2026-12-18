@@ -59,32 +59,47 @@ const VersionHistoryModal = ({ isOpen, onClose, document, onRollbackSuccess }) =
               <div className="absolute left-[27px] top-8 bottom-8 w-0.5 bg-zinc-200 dark:bg-zinc-800" />
 
               {state.versions.map((ver, idx) => {
-                const isV1 = idx === 0; // V1 pasti index 0 (reversed in hook)
-                const isFinal = !isV1; // V2 pasti index > 0
+                const versionNumber = ver.versionNumber || idx + 1;
+                const isSignedVersion = Boolean(ver.signedFileHash || ver.auditTrailUrl) || versionNumber > 1;
+                const isActiveVersion = document?.currentVersionId
+                  ? String(ver.id) === String(document.currentVersionId)
+                  : idx === state.versions.length - 1;
+                const docStatusLower = String(document?.status || '').toLowerCase();
+                const isDocImmutable = docStatusLower === 'completed' || docStatusLower === 'finalizing';
+                const canRollback =
+                  !isDocImmutable &&
+                  !isSignedVersion &&
+                  isActiveVersion &&
+                  state.versions.length > 1 &&
+                  String(ver.id) !== String(state.versions[0]?.id);
 
                 return (
                   <div key={ver.id} className="relative pl-16">
                     {/* Icon Bullet */}
                     <div className="absolute left-0 top-1 w-14 flex justify-center">
                        <div className={`w-10 h-10 rounded-full flex items-center justify-center border-[3px] border-white dark:border-zinc-900 z-10 ${
-                         isFinal ? 'bg-emerald-100 text-emerald-600' : 'bg-blue-100 text-blue-600'
+                         isSignedVersion ? 'bg-emerald-100 text-emerald-600' : 'bg-blue-100 text-blue-600'
                        }`}>
-                          {isFinal ? <CheckCircle2 size={20} /> : <FileText size={20} />}
+                          {isSignedVersion ? <CheckCircle2 size={20} /> : <FileText size={20} />}
                        </div>
                     </div>
 
                     {/* Card Content */}
                     <div className={`p-4 rounded-xl border text-left ${
-                      isFinal ? 'bg-emerald-50/50 border-emerald-100 dark:bg-emerald-900/10 dark:border-emerald-800/30' : 'bg-white border-zinc-200 dark:bg-zinc-800 dark:border-zinc-700'
+                      isSignedVersion ? 'bg-emerald-50/50 border-emerald-100 dark:bg-emerald-900/10 dark:border-emerald-800/30' : 'bg-white border-zinc-200 dark:bg-zinc-800 dark:border-zinc-700'
                     }`}>
                        <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
                          
                          <div>
                            <div className="flex items-center gap-2 mb-1">
                              <h4 className="font-bold text-zinc-800 dark:text-white capitalize">
-                               {isV1 ? "Versi 1 (Dokumen Asli)" : "Versi 2 (Dokumen Final)"}
+                               {versionNumber === 1
+                                 ? 'Versi 1 (Dokumen Asli)'
+                                 : isSignedVersion
+                                   ? `Versi ${versionNumber} (Dokumen Final)`
+                                   : `Versi ${versionNumber}`}
                              </h4>
-                             {((isFinal) || (!isFinal && state.versions.length === 1)) && (
+                             {isActiveVersion && (
                                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-primary/10 text-primary rounded-full">
                                  Aktif
                                </span>
@@ -93,14 +108,15 @@ const VersionHistoryModal = ({ isOpen, onClose, document, onRollbackSuccess }) =
                            
                            <div className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
                              <Clock size={12} />
-                             {new Intl.DateTimeFormat('id-ID', {
-                               day: '2-digit', month: 'short', year: 'numeric',
-                               hour: '2-digit', minute: '2-digit'
-                             }).format(new Date(ver.createdAt))}
+                             {ver.createdAt
+                               ? new Intl.DateTimeFormat('id-ID', {
+                                   day: '2-digit', month: 'short', year: 'numeric',
+                                   hour: '2-digit', minute: '2-digit'
+                                 }).format(new Date(ver.createdAt))
+                               : '-'}
                            </div>
 
-                           {/* Metadata / Signers section - jika V2 tampilkan info signer */}
-                           {isFinal && ver.signaturesPersonal?.length > 0 && (
+                           {isSignedVersion && ver.signaturesPersonal?.length > 0 && (
                              <div className="mt-3 text-sm text-zinc-600 dark:text-zinc-300">
                                <span className="font-semibold">Ditandatangani oleh: </span>
                                {ver.signaturesPersonal.map(s => s.signer?.name || "User").join(", ")}
@@ -113,16 +129,16 @@ const VersionHistoryModal = ({ isOpen, onClose, document, onRollbackSuccess }) =
                            <button 
                              onClick={() => actions.handleDownload(ver.id)}
                              className={`group flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl text-sm font-bold transition-all duration-200 border-none cursor-pointer active:scale-95 focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-zinc-900 ${
-                               isFinal 
+                               isSignedVersion 
                                ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 focus:ring-emerald-500' 
                                : 'bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-blue-400 dark:hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 text-zinc-700 dark:text-zinc-200 shadow-sm focus:ring-blue-500'
                              }`}
                            >
-                             <Download size={16} className={`transition-transform duration-200 ${!isFinal ? 'group-hover:-translate-y-0.5' : 'group-hover:translate-y-0.5'}`} /> 
-                             {isFinal ? 'Unduh PDF Final' : 'Unduh Dokumen'}
+                             <Download size={16} className={`transition-transform duration-200 ${!isSignedVersion ? 'group-hover:-translate-y-0.5' : 'group-hover:translate-y-0.5'}`} /> 
+                             {isSignedVersion ? 'Unduh PDF Final' : 'Unduh Dokumen'}
                            </button>
 
-                           {isFinal && (
+                           {canRollback && (
                              <button
                                onClick={() => actions.handleRollback(state.versions[0].id)}
                                disabled={state.isRollingBack}
@@ -131,7 +147,7 @@ const VersionHistoryModal = ({ isOpen, onClose, document, onRollbackSuccess }) =
                                }`}
                              >
                                <RotateCcw size={16} className={`${state.isRollingBack ? 'animate-spin' : 'transition-transform duration-300 group-hover:-rotate-180'}`} /> 
-                               {state.isRollingBack ? 'Membatalkan...' : 'Batalkan Tanda Tangan'}
+                               {state.isRollingBack ? 'Membatalkan...' : 'Kembalikan ke V1'}
                              </button>
                            )}
                          </div>

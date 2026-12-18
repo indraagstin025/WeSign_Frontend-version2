@@ -101,8 +101,8 @@ export function withRetryCoalesce(key, fn, opts = {}) {
           if (trackSaveStatus) saveStatus.end(true);
           return;
         }
-        // Terminal failure: enqueue ke outbox kalau caller minta
-        if (outboxOpts?.type && outboxOpts?.signatureId) {
+        // Hanya enqueue ke outbox untuk error transient/retryable (jangan simpan 4xx permanen)
+        if (isRetryable(err) && outboxOpts?.type && outboxOpts?.signatureId) {
           try {
             outbox.enqueue(outboxOpts.type, outboxOpts.signatureId, outboxOpts.payload || {});
           } catch (e) {

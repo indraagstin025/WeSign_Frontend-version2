@@ -119,8 +119,8 @@ const GroupsPage = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-8">
             {groups.map((group, idx) => {
               const isAdmin = actions.isAdminOf(group);
-              const memberCount = group.members?.length || 0;
-              const docCount = group.documents?.length || 0;
+              const memberCount = group.members_count ?? group.members?.length ?? 0;
+              const docCount = group.docs_count ?? group.documents?.length ?? 0;
               const theme = actions.getCardTheme(idx);
 
               return (
