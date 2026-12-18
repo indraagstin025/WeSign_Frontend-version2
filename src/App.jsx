@@ -41,22 +41,26 @@ const PageLoader = () => (
 
 /**
  * @component AuthExpiredHandler
- * @description Listen event `wesign:auth-expired` dari services/api.js
+ * @description Listen event `wesign:auth-expired` dari sessionManager
  * dan handle SPA navigation ke /login, bukan window.location.href reload.
  *
- * [M-5] Sebelumnya api.js handleLogout() pakai window.location.href yang
- * cause full page reload (white flash, tear-down state). Sekarang dispatch
- * custom event yang di-handle di sini supaya navigation smooth.
+ * Event ini hanya dikirim bila browser sebelumnya memang punya sesi aktif,
+ * sehingga kunjungan anonim ke halaman publik tidak dipaksa ke /login.
  */
 const AuthExpiredHandler = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
     const handleAuthExpired = (e) => {
-      // Skip kalau sudah di /login
-      if (window.location.pathname === '/login') return;
-      // Mark event sebagai handled supaya api.js fallback (window.location.href)
-      // tidak fire
+      const publicPaths = ['/', '/login', '/register', '/forgot-password', '/verify-email', '/reset-password', '/groups/join'];
+
+      // Halaman publik tidak perlu dipaksa ke /login; ProtectedRoute sudah
+      // menangani rute yang memang membutuhkan sesi.
+      if (publicPaths.includes(window.location.pathname)) {
+        e.preventDefault();
+        return;
+      }
+
       e.preventDefault();
       navigate('/login?expired=true', { replace: true });
     };

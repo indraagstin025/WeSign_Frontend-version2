@@ -1,12 +1,15 @@
 /**
  * @file socketService.js
  * @description Singleton Socket.IO client untuk real-time collaboration.
- * Auth menggunakan JWT Bearer token dari localStorage (key: 'wesign_token').
- * Mendukung auto-reconnect, auto-rejoin rooms, dan tracking koneksi.
+ * Auth memakai cookie HttpOnly (`withCredentials: true`), bukan Bearer token
+ * dari localStorage. Mendukung auto-reconnect, auto-rejoin rooms, dan
+ * tracking koneksi.
  */
 
 import { io } from 'socket.io-client';
 import { SOCKET_URL } from '@/config/env';
+import sessionManager from '@/services/sessionManager';
+import { createLogger } from '@/utils/logger';
 import {
   SOCKET_RECONNECT_DELAY_MS,
   SOCKET_RECONNECT_DELAY_MAX_MS,
@@ -14,7 +17,10 @@ import {
   SOCKET_RECONNECT_JITTER,
 } from '@/config/timeouts';
 
+const log = createLogger('Socket');
+
 let socket = null;
+let authRefreshAttempted = false;
 
 // Track rooms yang aktif untuk auto-rejoin setelah reconnect
 let currentDocumentRoom = null;
@@ -40,10 +46,8 @@ export const socketService = {
 
     if (socket) socket.disconnect();
 
-    const token = localStorage.getItem('wesign_token');
-
     socket = io(SOCKET_URL, {
-      auth: { token },           // Backend socketHandler.js membaca dari handshake.auth.token
+      withCredentials: true,     // Kirim cookie HttpOnly wesign_access saat handshake
       // Pakai pattern polling-first + auto-upgrade ke websocket. Ini pattern
       // yang sama dengan implementasi lama yang work smooth. Polling-first
       // memberi:
@@ -68,8 +72,8 @@ export const socketService = {
 
     // ── Event: Connected ──────────────────────────────────────────────────────
     socket.on('connect', () => {
-      console.log('[Socket] Connected:', socket.id);
-      console.log('[Socket] Transport:', socket.io.engine.transport.name);
+      authRefreshAttempted = false;
+      log.info('Terhubung:', socket.id, 'via', socket.io.engine.transport.name);
 
       // Auto-rejoin document room
       if (currentDocumentRoom) {
@@ -87,28 +91,27 @@ export const socketService = {
     });
 
     socket.io.engine.on('upgrade', (transport) => {
-      console.log('[Socket] Transport upgraded:', transport.name);
+      log.info('Transport upgraded:', transport.name);
       connectionCallbacks.forEach((cb) =>
         cb({ connected: socket.connected, transport: transport.name })
       );
     });
 
     // ── Event: Connection Error ───────────────────────────────────────────────
-    socket.on('connect_error', (err) => {
-      console.error('[Socket] Connection error:', err.message);
+    socket.on('connect_error', async (err) => {
+      log.warn('Koneksi gagal:', err.message);
 
-      // Jika token expired, coba refresh melalui mekanisme yang ada di api.js
-      if (
-        err.message?.includes('Authentication') ||
-        err.message?.includes('Invalid') ||
-        err.message?.includes('token')
-      ) {
-        // Ambil token terbaru — mungkin sudah di-refresh oleh interceptor api.js
-        const freshToken = localStorage.getItem('wesign_token');
-        if (freshToken && socket.auth.token !== freshToken) {
-          socket.auth.token = freshToken;
+      const isAuthError = /auth|token|unauthorized|invalid/i.test(err.message || '');
+      if (isAuthError && !authRefreshAttempted) {
+        authRefreshAttempted = true;
+        try {
+          await sessionManager.refreshSession();
           socket.disconnect();
           socket.connect();
+          return;
+        } catch (refreshError) {
+          log.warn('Refresh sesi untuk socket gagal:', refreshError.message);
+          sessionManager.handleAuthFailure('session-expired');
         }
       }
 
@@ -117,7 +120,7 @@ export const socketService = {
 
     // ── Event: Disconnected ───────────────────────────────────────────────────
     socket.on('disconnect', (reason) => {
-      console.warn('[Socket] Disconnected:', reason);
+      log.warn('Terputus:', reason);
       connectionCallbacks.forEach((cb) => cb({ connected: false, reason }));
 
       if (reason === 'io server disconnect') {
@@ -142,6 +145,7 @@ export const socketService = {
     }
     currentDocumentRoom = null;
     currentGroupRooms.clear();
+    authRefreshAttempted = false;
     // Clear listener wrapper Map agar GC bisa bersihkan reference dan
     // re-connect berikutnya tidak punya wrapper basi.
     groupDocListeners.clear();

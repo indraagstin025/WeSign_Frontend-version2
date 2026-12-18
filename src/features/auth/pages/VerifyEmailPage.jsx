@@ -1,50 +1,73 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { useSearchParams, useNavigate, Link } from 'react-router-dom';
-import { CheckCircle2, XCircle, Loader2, ArrowRight } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams, Link } from 'react-router-dom';
+import { CheckCircle2, XCircle, Loader2, ArrowRight, MailCheck } from 'lucide-react';
 import AuthLayout from '../../../components/Layout/AuthLayout';
 import { verifyEmail } from '../../auth/api/authService';
+import { readTokenFromUrl, stripTokenFromUrl } from '../../../utils/urlToken';
 
+/**
+ * Verifikasi baru dijalankan setelah user menekan tombol agar link scanner
+ * email tidak menghabiskan token sekali pakai.
+ */
 const VerifyEmailPage = () => {
   const [searchParams] = useSearchParams();
-  const token = searchParams.get('token');
-  const navigate = useNavigate();
-
-  const [status, setStatus] = useState('loading'); // 'loading', 'success', 'error'
-  const [message, setMessage] = useState('Memverifikasi email Anda...');
-  const hasFetched = useRef(false);
+  const [token] = useState(() => readTokenFromUrl(searchParams));
+  const [status, setStatus] = useState(token ? 'ready' : 'error'); // ready | loading | success | error
+  const [message, setMessage] = useState(
+    token
+      ? 'Klik tombol di bawah untuk memverifikasi email Anda.'
+      : 'Token verifikasi tidak ditemukan di URL.'
+  );
 
   useEffect(() => {
-    if (!token) {
-      setStatus('error');
-      setMessage('Token verifikasi tidak ditemukan di URL.');
-      return;
-    }
-
-    if (hasFetched.current) return;
-    hasFetched.current = true;
-
-    const doVerify = async () => {
-      try {
-        const response = await verifyEmail(token);
-        setStatus('success');
-        setMessage(response?.message || 'Email Anda berhasil diverifikasi!');
-      } catch (err) {
-        setStatus('error');
-        setMessage(err.message || 'Verifikasi gagal. Link mungkin sudah kedaluwarsa.');
-      }
-    };
-
-    doVerify();
+    if (token) stripTokenFromUrl();
   }, [token]);
+
+  const handleVerify = async () => {
+    if (!token) return;
+
+    setStatus('loading');
+    setMessage('Memverifikasi email Anda...');
+
+    try {
+      const response = await verifyEmail(token);
+      setStatus('success');
+      setMessage(response?.message || 'Email Anda berhasil diverifikasi!');
+    } catch (err) {
+      setStatus('error');
+      setMessage(err.message || 'Verifikasi gagal. Link mungkin sudah kedaluwarsa.');
+    }
+  };
 
   return (
     <AuthLayout
       title="Verifikasi Keamanan"
-      subtitle="Kami sedang memverifikasi identitas Anda untuk memastikan keamanan akun."
+      subtitle="Konfirmasi alamat email Anda untuk mengaktifkan akun WeSign."
       maxWidth="max-w-xl"
     >
       <div className="flex flex-col items-center justify-center py-8 px-4 text-center space-y-5">
-        
+
+        {status === 'ready' && (
+          <>
+            <div className="w-16 h-16 bg-blue-50 dark:bg-blue-500/10 text-blue-500 rounded-full flex items-center justify-center mb-2 shadow-inner">
+              <MailCheck size={32} />
+            </div>
+            <h3 className="text-xl font-bold text-zinc-900 dark:text-white">Siap Diverifikasi</h3>
+            <p className="text-[14px] text-zinc-600 dark:text-zinc-400 max-w-sm leading-relaxed">
+              {message}
+            </p>
+            <div className="pt-4 w-full">
+              <button
+                type="button"
+                onClick={handleVerify}
+                className="w-full flex items-center justify-center gap-2 bg-primary text-white py-3 px-6 rounded-xl font-bold hover:bg-primary-dark transition-all text-[14px] shadow-lg shadow-primary/20 border-none cursor-pointer"
+              >
+                Verifikasi Email <ArrowRight size={16} />
+              </button>
+            </div>
+          </>
+        )}
+
         {status === 'loading' && (
           <>
             <div className="w-16 h-16 bg-blue-50 dark:bg-blue-500/10 text-blue-500 rounded-full flex items-center justify-center mb-2 shadow-inner">

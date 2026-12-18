@@ -3,14 +3,14 @@ import { test, expect } from '@playwright/test';
 test.describe('Keamanan & Autentikasi WeSign', () => {
   
   test('Seharusnya menendang user yang tidak login ke halaman /login', async ({ page }) => {
-    // Mencoba akses langsung ke Dashboard tanpa token
+    // Mencoba akses langsung ke Dashboard tanpa sesi
     await page.goto('/dashboard');
     
     // Pastikan URL berubah ke /login
     await expect(page).toHaveURL(/.*login/);
     
     // Pastikan form login muncul
-    const loginTitle = page.locator('h1:has-text("Selamat Datang Kembali!")');
+    const loginTitle = page.locator('h1:has-text("Selamat Datang Kembali.")');
     await expect(loginTitle).toBeVisible();
   });
 

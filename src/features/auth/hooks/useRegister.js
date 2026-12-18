@@ -1,16 +1,13 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 import { registerUser } from "../api/authService";
 import { sanitizeText, sanitizeEmail, isValidEmail, isValidName, validatePasswordStrength } from "../../../utils/sanitize";
 
 /**
  * Hook to manage the logic of the Registration Form.
- * Handles password strength validation, input sanitization, and redirect logic.
+ * Handles password strength validation, input sanitization, and success state.
  *
- * Auto-redirect ke /login setelah register sukses, dengan delay konstanta
- * dari `config/timeouts.js` (AUTH_REGISTER_REDIRECT_DELAY_MS). Timer
- * di-cleanup saat unmount agar tidak fire navigate ke route yang sudah
- * berubah.
+ * Tidak ada auto-redirect: setelah register sukses, halaman menampilkan
+ * instruksi verifikasi email agar pengguna tidak meninggalkan konteks.
  *
  * @returns {{
  *   state: {
@@ -39,8 +36,6 @@ import { sanitizeText, sanitizeEmail, isValidEmail, isValidName, validatePasswor
  * }}
  */
 export const useRegister = () => {
-  const navigate = useNavigate();
-
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -117,7 +112,16 @@ export const useRegister = () => {
         setSuccess(result.message || "Registrasi berhasil! Silakan cek email Anda untuk memverifikasi akun.");
       }
     } catch (err) {
-      setError(err.message || "Registrasi gagal. Silakan coba lagi.");
+      // Jangan teruskan pesan "email sudah terdaftar" mentah-mentah:
+      // itu memungkinkan penyerang memetakan akun. Validasi input tetap
+      // ditampilkan spesifik; kegagalan lain memakai pesan generik.
+      if (err?.code === "VALIDATION_ERROR" || err?.code === "PASSWORD_TOO_WEAK") {
+        setError(err.message || "Data registrasi tidak valid.");
+      } else {
+        setError(
+          "Registrasi gagal. Periksa kembali data Anda, atau masuk jika sudah memiliki akun."
+        );
+      }
     } finally {
       setLoading(false);
     }

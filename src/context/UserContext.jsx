@@ -1,7 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
 import { getMyProfile } from "../features/user/api/userService";
-import { getMe } from "../features/auth/api/authService";
+import { getMe, logoutUser } from "../features/auth/api/authService";
+import sessionManager from "../services/sessionManager";
+import { createLogger } from "../utils/logger";
 
+const log = createLogger("UserContext");
 const UserContext = createContext(null);
 
 /**
@@ -19,70 +22,94 @@ export const useUser = () => {
 /**
  * @component UserProvider
  * @description Provider untuk mengelola state user secara global dan menghindari multiple API calls.
+ *
+ * Bootstrap sesi memakai GET /auth/me. Cookie HttpOnly dikirim otomatis;
+ * jika access token sudah kedaluwarsa, apiFetch akan mencoba refresh sekali.
  */
 export const UserProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [session, setSession] = useState(null);
 
   const fetchUser = useCallback(async () => {
-    const token = localStorage.getItem("wesign_token");
-    const refreshToken = localStorage.getItem("wesign_refresh_token");
-
-    // Jika tidak ada token sama sekali, jangan hit API (langsung selesai loading)
-    if (!token && !refreshToken) {
-      setUser(null);
-      setLoading(false);
-      return;
-    }
-
     setLoading(true);
     setError(null);
+
     try {
-      // Fetch profil user dan CSRF token secara paralel
-      const [profileResponse, authResponse] = await Promise.all([
-        getMyProfile(),
-        getMe().catch(() => null), // Jangan gagalkan keseluruhan jika /auth/me error
-      ]);
+      const authResponse = await getMe();
+      const authData = authResponse?.data;
 
-      // ✅ Capture CSRF token dari /auth/me (satu-satunya endpoint yang return csrfToken)
-      if (authResponse?.data?.csrfToken) {
-        localStorage.setItem("wesign_csrf_token", authResponse.data.csrfToken);
+      if (authData?.csrfToken) {
+        sessionManager.setCsrfToken(authData.csrfToken);
       }
+      const metadata = sessionManager.updateSessionMetadata(authData);
+      setSession(metadata || sessionManager.getSessionMetadata());
 
-      if (profileResponse?.status === "success") {
-        const userData = profileResponse.data;
+      let userData = authData?.user || null;
 
-        // Check user status - jika SUSPENDED, DISABLED, atau status lain tidak aktif, auto-logout
-        if (userData?.userStatus && userData.userStatus !== "ACTIVE" && userData.userStatus !== "FREE") {
-          console.warn(`[UserContext] User akun ${userData.userStatus}, force logout.`);
-          localStorage.removeItem("wesign_token");
-          localStorage.removeItem("wesign_refresh_token");
-          localStorage.removeItem("wesign_csrf_token");
-          localStorage.removeItem("wesign_user");
-          localStorage.removeItem("wesign_login_at");
-          window.location.href = `/login?status=${userData.userStatus}`;
-          return;
+      try {
+        const profileResponse = await getMyProfile();
+        if (profileResponse?.status === "success") {
+          userData = profileResponse.data;
         }
-
-        setUser(userData);
-      } else {
-        setUser(null);
-        // Kita tidak set error di sini agar tidak memicu UI crash massal jika token cuma kadaluarsa
+      } catch (profileError) {
+        if (profileError?.status === 401) throw profileError;
+        // Gangguan jaringan pada profil tidak boleh menghapus sesi yang valid.
+        log.warn("Gagal memuat profil lengkap:", profileError.message);
       }
+
+      if (!userData) {
+        setUser(null);
+        return;
+      }
+
+      if (
+        userData.userStatus &&
+        userData.userStatus !== "ACTIVE" &&
+        userData.userStatus !== "FREE"
+      ) {
+        log.warn(`Akun berstatus ${userData.userStatus}, sesi diakhiri.`);
+        await logoutUser();
+        setUser(null);
+        setSession(null);
+        window.location.assign(`/login?status=${encodeURIComponent(userData.userStatus)}`);
+        return;
+      }
+
+      setUser(userData);
     } catch (err) {
-      console.error("[UserContext] Failed to fetch user:", err.message);
-      // Jika error adalah 401/403, user akan diarahkan oleh ProtectedRoute nanti
+      if (err?.status !== 401) {
+        log.warn("Gagal memuat sesi:", err.message);
+      }
       setUser(null);
+      setSession(null);
     } finally {
       setLoading(false);
     }
   }, []);
 
-  // Initial fetch saat provider mount (aplikasi dibuka)
   useEffect(() => {
     fetchUser();
   }, [fetchUser]);
+
+  useEffect(() => {
+    const handleCleanup = () => {
+      setUser(null);
+      setSession(null);
+    };
+    const handleSessionUpdated = (event) => {
+      setSession(event.detail || sessionManager.getSessionMetadata());
+    };
+
+    window.addEventListener("wesign:auth-cleanup", handleCleanup);
+    window.addEventListener("wesign:session-updated", handleSessionUpdated);
+
+    return () => {
+      window.removeEventListener("wesign:auth-cleanup", handleCleanup);
+      window.removeEventListener("wesign:session-updated", handleSessionUpdated);
+    };
+  }, []);
 
   /**
    * @function refreshUser
@@ -98,22 +125,20 @@ export const UserProvider = ({ children }) => {
    */
   const clearUser = useCallback(() => {
     setUser(null);
+    setSession(null);
   }, []);
 
-  // [M-3] Wrap value dengan useMemo supaya consumer tidak re-render setiap
-  // kali UserProvider re-render. Sebelumnya `value` adalah object literal
-  // baru di setiap render -> Object.is(prev, next) selalu false -> semua
-  // useUser() consumer trigger re-render meski user data tidak berubah.
   const value = useMemo(
     () => ({
       user,
-      setUser, // Untuk update manual jika diperlukan (state setter sudah stable)
+      setUser,
       loading,
       error,
+      session,
       refreshUser,
       clearUser,
     }),
-    [user, loading, error, refreshUser, clearUser]
+    [user, loading, error, session, refreshUser, clearUser]
   );
 
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>;

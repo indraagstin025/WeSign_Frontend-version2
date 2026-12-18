@@ -2,11 +2,13 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { resetPassword } from '../api/authService';
 import { validatePasswordStrength } from '../../../utils/sanitize';
+import { readTokenFromUrl, stripTokenFromUrl } from '../../../utils/urlToken';
 import { AUTH_RESET_PASSWORD_REDIRECT_DELAY_MS } from '../../../config/timeouts';
 
 /**
  * Hook untuk mengelola logika form Reset Password.
- * Token diambil dari URL query param `?token=xxx`.
+ * Token diambil dari fragment `#token=xxx` (link baru) atau query `?token=xxx`
+ * (link lama), lalu langsung dihapus dari address bar.
  *
  * Setelah submit sukses, auto-redirect ke /login dengan delay konstanta
  * dari `config/timeouts.js` (AUTH_RESET_PASSWORD_REDIRECT_DELAY_MS).
@@ -35,7 +37,7 @@ import { AUTH_RESET_PASSWORD_REDIRECT_DELAY_MS } from '../../../config/timeouts'
 export const useResetPassword = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const token = searchParams.get('token');
+  const [token] = useState(() => readTokenFromUrl(searchParams));
 
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -49,6 +51,10 @@ export const useResetPassword = () => {
   // tanpa cleanup -> kalau user navigate manual sebelum 3 detik, timer
   // tetap fire navigate('/login') ke route yang baru.
   const redirectTimerRef = useRef(null);
+
+  useEffect(() => {
+    if (token) stripTokenFromUrl();
+  }, [token]);
 
   useEffect(() => {
     return () => {

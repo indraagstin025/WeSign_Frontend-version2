@@ -33,16 +33,24 @@ import { PENDING_GROUP_JOIN_KEY } from '../../../config/sessionKeys';
  * }}
  */
 export const useLogin = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { refreshUser } = useUser();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { refreshUser } = useUser();
+  const [error, setError] = useState(() => {
+    const oauthError = new URLSearchParams(location.search).get('error');
+    if (!oauthError) return '';
+    if (oauthError === 'access_denied') return 'Login Google dibatalkan.';
+    if (oauthError === 'csrf_detected') {
+      return 'Sesi login Google tidak valid. Silakan coba lagi.';
+    }
+    return 'Login Google gagal. Silakan coba lagi atau masuk dengan email dan kata sandi.';
+  });
   // [H-3 + M-1] Resolve target path dengan priority:
   // 1. pending join token (cross-flow restore)
   // 2. location.state.from (redirect-back-after-protect)
@@ -81,7 +89,7 @@ export const useLogin = () => {
       const result = await loginUser({ email: cleanEmail, password, rememberMe });
       
       if (result?.success) {
-        // [PENTING] Sinkronkan UserContext dengan token baru di localStorage
+        // Sinkronkan UserContext dengan sesi cookie yang baru dipasang backend.
         // GuestRoute akan otomatis redirect ke /groups/join jika ada pending join token,
         // atau ke /dashboard jika tidak ada.
         await refreshUser();
@@ -101,24 +109,16 @@ export const useLogin = () => {
         }
       }
     } catch (err) {
-      // [M-5] Map backend error code ke pesan user-facing yang spesifik.
-      // Backend lempar AuthError dengan code: INVALID_CREDENTIALS,
-      // EMAIL_NOT_VERIFIED, USER_NOT_FOUND, dll. apiFetch sudah
-      // attach `err.code` dari response body (di getFriendlyErrorMessage)
-      // tapi kita tetap fallback ke generic message kalau code tidak
-      // dikenal supaya UX tetap baik untuk error baru di backend.
       const code = err?.code;
       const status = err?.status;
 
-      if (code === 'INVALID_CREDENTIALS') {
+      // Pesan kredensial sengaja generik: jangan membedakan email tidak
+      // terdaftar dan password salah (anti-enumeration).
+      if (code === 'INVALID_CREDENTIALS' || code === 'USER_NOT_FOUND') {
         setError('Email atau kata sandi salah. Periksa kembali dan coba lagi.');
       } else if (code === 'EMAIL_NOT_VERIFIED') {
         setError('Email Anda belum diverifikasi. Cek inbox untuk link verifikasi.');
-      } else if (code === 'USER_NOT_FOUND') {
-        // Defensive — backend biasanya pakai INVALID_CREDENTIALS untuk
-        // anti-enumeration, tapi handle USER_NOT_FOUND just in case.
-        setError('Akun dengan email tersebut tidak ditemukan.');
-      } else if (status === 429) {
+      } else if (code === 'ACCOUNT_LOCKED' || status === 429) {
         setError('Terlalu banyak percobaan login. Tunggu beberapa menit lalu coba lagi.');
       } else if (status === 503 || code === 'NETWORK_ERROR') {
         setError('Server sedang sibuk atau tidak stabil. Silakan coba beberapa saat lagi.');

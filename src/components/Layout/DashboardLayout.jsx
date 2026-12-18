@@ -1,10 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Outlet, useNavigate, Link } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import Sidebar from './Sidebar';
 import { Menu, Sun, Moon, Bell, User as UserIcon, Settings, LogOut, ChevronDown, Search } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { useUser } from '../../context/UserContext';
 import { logoutUser } from '../../features/auth/api/authService';
+import { socketService } from '../../services/socketService';
 import ConfirmModal from '../ui/ConfirmModal';
 
 const DashboardLayout = () => {
@@ -31,15 +33,15 @@ const DashboardLayout = () => {
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
-      await logoutUser();
-      clearUser();
-      localStorage.removeItem('wesign_token');
-      localStorage.removeItem('wesign_refresh_token');
-    } catch {
-      localStorage.removeItem('wesign_token');
-      localStorage.removeItem('wesign_refresh_token');
-      clearUser();
+      const revoked = await logoutUser();
+      if (!revoked) {
+        toast.warning(
+          'Logout lokal selesai, tetapi server belum mengonfirmasi. Jika perangkat ini dipakai bersama, tutup browser lalu login kembali.',
+        );
+      }
     } finally {
+      socketService.disconnect();
+      clearUser();
       navigate('/login', { replace: true });
     }
   };
