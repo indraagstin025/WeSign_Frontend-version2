@@ -23,6 +23,7 @@ const PUBLIC_AUTH_ENDPOINTS = Object.freeze([
   "/auth/verify-email",
   "/auth/resend-verification",
   "/auth/refresh-token",
+  "/signatures/verify",
 ]);
 
 const isPublicAuthEndpoint = (endpoint) =>

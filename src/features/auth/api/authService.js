@@ -39,6 +39,18 @@ export async function verifyEmail(token) {
 }
 
 /**
+ * Mengirim ulang tautan verifikasi email.
+ * @param {string} email
+ * @returns {Promise<object>}
+ */
+export async function resendVerification(email) {
+  return await apiFetch("/auth/resend-verification", {
+    method: "POST",
+    body: { email },
+  });
+}
+
+/**
  * Login pengguna. Backend menetapkan cookie HttpOnly dan mengembalikan
  * data user + metadata sesi. Token tidak pernah masuk ke body yang dibaca
  * frontend.

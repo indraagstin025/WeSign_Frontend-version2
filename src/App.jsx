@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import ProtectedRoute from './components/Auth/ProtectedRoute';
@@ -30,6 +30,7 @@ const GroupDetailPage = lazy(() => import('./features/groups/pages/GroupDetailPa
 const GroupsPage = lazy(() => import('./features/groups/pages/GroupsPage'));
 const JoinGroupPage = lazy(() => import('./features/groups/pages/JoinGroupPage'));
 const GroupDocumentPreviewPage = lazy(() => import('./features/groups/pages/GroupDocumentPreviewPage'));
+const VerifySignaturePage = lazy(() => import('./features/verification/pages/VerifySignaturePage'));
 
 // Komponen Loading sederhana untuk transisi Lazy Loading
 const PageLoader = () => (
@@ -134,6 +135,7 @@ function App() {
               <Route path="documents" element={<DocumentsPage />} />
               <Route path="packages" element={<PackagesPage />} />
               <Route path="profile" element={<ProfilePage />} />
+              <Route path="settings" element={<Navigate to="/dashboard/profile" replace />} />
               <Route path="documents/preview/:id" element={<DocumentPreviewPage />} />
               <Route path="groups" element={<GroupsPage />} />
               <Route path="groups/:groupId" element={<GroupDetailPage />} />
@@ -170,8 +172,9 @@ function App() {
               </ProtectedRoute>
             } />
 
-            {/* PUBLIC — Join group via invitation link */}
+            {/* PUBLIC — Join group via invitation link & QR verification */}
             <Route path="/groups/join" element={<JoinGroupPage />} />
+            <Route path="/verify/:signatureId" element={<VerifySignaturePage />} />
           </Routes>
         </Suspense>
       </UserProvider>

@@ -1,13 +1,14 @@
 import React from 'react';
-import { Activity, Database, Users } from 'lucide-react';
 
 /**
  * @component UsageIndicator
- * @description Komponen visual untuk menampilkan progres penggunaan kuota dengan efek premium.
+ * @description Komponen visual untuk menampilkan progres penggunaan kuota.
  */
-const UsageIndicator = ({ label, current, max, icon: Icon, color = "primary" }) => {
-  const percentage = Math.round((current / max) * 100);
-  
+const UsageIndicator = ({ label, current = 0, max = 0, icon: Icon, color = "primary" }) => {
+  const safeCurrent = Number(current || 0);
+  const safeMax = Number(max || 0);
+  const percentage = safeMax > 0 ? Math.min(100, Math.round((safeCurrent / safeMax) * 100)) : 0;
+
   // Custom colors based on type
   const colorClasses = {
     primary: "bg-primary shadow-primary/20",
@@ -22,13 +23,13 @@ const UsageIndicator = ({ label, current, max, icon: Icon, color = "primary" }) 
     <div className="p-5 glass-panel border-none animate-fade-in-up">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
-          <div className={`p-2 rounded-xl bg-white dark:bg-zinc-800 shadow-sm border border-zinc-100 dark:border-zinc-700`}>
-             <Icon size={18} className="text-primary" />
+          <div className="p-2 rounded-xl bg-white dark:bg-zinc-800 shadow-sm border border-zinc-100 dark:border-zinc-700">
+            {Icon && <Icon size={18} className="text-primary" />}
           </div>
           <div>
             <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">{label}</p>
             <h3 className="text-lg font-heading font-bold text-zinc-800 dark:text-white leading-tight">
-              {current} <span className="text-sm font-medium text-zinc-400">/ {max}</span>
+              {safeCurrent} <span className="text-sm font-medium text-zinc-400">/ {safeMax}</span>
             </h3>
           </div>
         </div>

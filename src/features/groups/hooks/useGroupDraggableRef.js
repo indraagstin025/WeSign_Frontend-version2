@@ -56,17 +56,20 @@ export const useGroupDraggableRef = (
   const aspectRatioRef = useRef(null);
   const resizeFrameRef = useRef(null);
 
-  // Position + size di REF — sumber kebenaran tunggal yang tidak trigger
-  // React render saat berubah.
-  // OUTER pixel format (sudah include VISUAL_PADDING).
-  const positionRef = useRef({
+  // Initial snapshot untuk render pertama (React Strict/Hooks: jangan baca ref saat render)
+  const [initialBox] = useState(() => ({
     x: Math.max(0, sig.positionX * containerWidth - VISUAL_PADDING),
     y: Math.max(0, sig.positionY * containerHeight - VISUAL_PADDING),
     w: Math.round((sig.width * containerWidth) + TOTAL_PADDING) || 160,
     h: (sig.height || 0) > 0
       ? Math.round((sig.height * containerHeight) + TOTAL_PADDING)
       : 60,
-  });
+  }));
+
+  // Position + size di REF — sumber kebenaran tunggal yang tidak trigger
+  // React render saat berubah.
+  // OUTER pixel format (sudah include VISUAL_PADDING).
+  const positionRef = useRef({ ...initialBox });
 
   const sigRef = useRef(sig);
   const containerWidthRef = useRef(containerWidth);
@@ -308,12 +311,12 @@ export const useGroupDraggableRef = (
       isReady,
       // Initial values untuk render JSX (Draggable.defaultPosition)
       initialPosition: {
-        x: positionRef.current.x,
-        y: positionRef.current.y,
+        x: initialBox.x,
+        y: initialBox.y,
       },
       initialSize: {
-        width: positionRef.current.w,
-        height: positionRef.current.h,
+        width: initialBox.w,
+        height: initialBox.h,
       },
       // Expose ref untuk hook konsumen yang butuh akses langsung
       positionRef,

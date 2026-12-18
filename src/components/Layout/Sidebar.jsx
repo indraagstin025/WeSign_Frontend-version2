@@ -12,7 +12,6 @@ import {
   Settings, 
   HelpCircle,
   X,
-  ShieldCheck,
   AlertCircle
 } from 'lucide-react';
 import StatusModal from '../ui/StatusModal';
@@ -146,22 +145,6 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
                   )}
                 </NavLink>
               ))}
-            </div>
-          </div>
-
-          {/* UPGRADE CARD */}
-          <div className="mt-auto p-4 bg-zinc-50 dark:bg-zinc-800/50 rounded-2xl border border-zinc-100 dark:border-zinc-800 relative overflow-hidden text-center shrink-0">
-            <div className="relative z-10">
-              <div className="w-10 h-10 bg-white dark:bg-zinc-800 rounded-xl shadow-sm flex items-center justify-center mx-auto mb-3 border border-zinc-50 dark:border-zinc-700">
-                <ShieldCheck size={20} className="text-emerald-500" />
-              </div>
-              <h4 className="text-[12px] font-bold text-zinc-900 dark:text-white mb-1">Upgrade to Pro</h4>
-              <p className="text-[10px] text-zinc-500 dark:text-zinc-100 mb-4 leading-relaxed">
-                Unlock more features and manage documents more efficiently.
-              </p>
-              <button className="w-full bg-emerald-500 text-white py-2 rounded-full text-[11px] font-bold hover:bg-emerald-600 transition-all shadow-md shadow-emerald-500/20 border-none cursor-pointer">
-                Upgrade Now
-              </button>
             </div>
           </div>
         </nav>

@@ -56,7 +56,7 @@ const ProfilePage = () => {
         return (
             <div className="flex flex-col items-center justify-center min-h-[400px] w-full gap-4">
                 <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
-                <p className="text-gray-400 font-medium animate-pulse uppercase tracking-widest text-[10px]">Menyiapkan Profil Premium...</p>
+                <p className="text-gray-400 font-medium animate-pulse uppercase tracking-widest text-[10px]">Menyiapkan Profil...</p>
             </div>
         );
     }
@@ -297,8 +297,8 @@ const ProfilePage = () => {
                                          <ShieldCheck className="text-primary" size={24} />
                                       </div>
                                       <div>
-                                         <h4 className="font-heading font-extrabold text-zinc-800 dark:text-white tracking-tight">Akun Sigify Unlimited</h4>
-                                         <p className="text-sm text-zinc-500 mt-1">Saat ini semua pembatasan kuota dinonaktifkan dalam mode pengembangan. Nikmati akses penuh tanpa batas!</p>
+                                         <h4 className="font-heading font-extrabold text-zinc-800 dark:text-white tracking-tight">Kuota Akun WeSign</h4>
+                                         <p className="text-sm text-zinc-500 mt-1">Penggunaan dokumen personal dan grup mengikuti batas kuota aktif pada akun Anda.</p>
                                       </div>
                                    </div>
                                 </div>

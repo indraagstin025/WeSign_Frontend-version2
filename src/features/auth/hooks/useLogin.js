@@ -43,13 +43,26 @@ export const useLogin = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(() => {
-    const oauthError = new URLSearchParams(location.search).get('error');
-    if (!oauthError) return '';
-    if (oauthError === 'access_denied') return 'Login Google dibatalkan.';
-    if (oauthError === 'csrf_detected') {
-      return 'Sesi login Google tidak valid. Silakan coba lagi.';
+    const params = new URLSearchParams(location.search);
+    const oauthError = params.get('error');
+    if (oauthError) {
+      if (oauthError === 'access_denied') return 'Login Google dibatalkan.';
+      if (oauthError === 'csrf_detected') {
+        return 'Sesi login Google tidak valid. Silakan coba lagi.';
+      }
+      if (oauthError === 'EMAIL_NOT_VERIFIED') {
+        return 'Email akun Anda belum terverifikasi. Cek inbox untuk tautan verifikasi terlebih dahulu.';
+      }
+      return 'Login Google gagal. Silakan coba lagi atau masuk dengan email dan kata sandi.';
     }
-    return 'Login Google gagal. Silakan coba lagi atau masuk dengan email dan kata sandi.';
+    if (params.get('expired') === 'true') {
+      return 'Sesi Anda telah berakhir. Silakan masuk kembali.';
+    }
+    const accountStatus = params.get('status');
+    if (accountStatus) {
+      return `Status akun Anda (${accountStatus}) tidak diizinkan mengakses sistem. Hubungi administrator.`;
+    }
+    return '';
   });
   // [H-3 + M-1] Resolve target path dengan priority:
   // 1. pending join token (cross-flow restore)
@@ -112,9 +125,11 @@ export const useLogin = () => {
       const code = err?.code;
       const status = err?.status;
 
-      // Pesan kredensial sengaja generik: jangan membedakan email tidak
-      // terdaftar dan password salah (anti-enumeration).
-      if (code === 'INVALID_CREDENTIALS' || code === 'USER_NOT_FOUND') {
+      // Pesan kredensial generik untuk anti-enumeration, kecuali akun memang suspended/nonaktif
+      const isSuspendedMessage = /suspend|nonaktif|dinonaktifkan|disabled/i.test(err?.message || '');
+      if (code === 'INVALID_CREDENTIALS' && isSuspendedMessage) {
+        setError(err.message);
+      } else if (code === 'INVALID_CREDENTIALS' || code === 'USER_NOT_FOUND') {
         setError('Email atau kata sandi salah. Periksa kembali dan coba lagi.');
       } else if (code === 'EMAIL_NOT_VERIFIED') {
         setError('Email Anda belum diverifikasi. Cek inbox untuk link verifikasi.');

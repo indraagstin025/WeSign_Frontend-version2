@@ -111,8 +111,8 @@ const DashboardLayout = () => {
                   )}
                 </div>
                 <div className="hidden sm:flex flex-col items-start">
-                  <p className="text-[12px] font-semibold text-zinc-900 dark:text-white leading-none">{user?.name || 'John Doe'}</p>
-                  <p className="text-[10px] text-zinc-400 leading-none mt-0.5">{user?.email || 'john.doe@email.com'}</p>
+                  <p className="text-[12px] font-semibold text-zinc-900 dark:text-white leading-none">{user?.name || 'Pengguna'}</p>
+                  <p className="text-[10px] text-zinc-400 leading-none mt-0.5">{user?.email || '-'}</p>
                 </div>
                 <ChevronDown size={13} className={`text-zinc-400 transition-transform duration-300 hidden sm:block ${isDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
@@ -140,7 +140,7 @@ const DashboardLayout = () => {
                       Profil Saya
                     </Link>
                     <Link 
-                      to="/dashboard/settings" 
+                      to="/dashboard/profile" 
                       onClick={() => setIsDropdownOpen(false)}
                       className="flex items-center gap-3 px-3 py-2 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-primary/5 hover:text-primary dark:hover:bg-primary/10 rounded-xl transition-colors no-underline"
                     >

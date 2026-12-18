@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { CheckCircle2, XCircle, Loader2, ArrowRight, MailCheck } from 'lucide-react';
+import { CheckCircle2, XCircle, Loader2, ArrowRight, MailCheck, Send } from 'lucide-react';
 import AuthLayout from '../../../components/Layout/AuthLayout';
-import { verifyEmail } from '../../auth/api/authService';
+import { verifyEmail, resendVerification } from '../../auth/api/authService';
 import { readTokenFromUrl, stripTokenFromUrl } from '../../../utils/urlToken';
 
 /**
@@ -18,10 +18,39 @@ const VerifyEmailPage = () => {
       ? 'Klik tombol di bawah untuk memverifikasi email Anda.'
       : 'Token verifikasi tidak ditemukan di URL.'
   );
+  const [resendEmail, setResendEmail] = useState('');
+  const [resendError, setResendError] = useState('');
+  const [resendSuccess, setResendSuccess] = useState('');
+  const [isResending, setIsResending] = useState(false);
+  const resendInputRef = useRef(null);
 
   useEffect(() => {
     if (token) stripTokenFromUrl();
   }, [token]);
+
+  const handleResendVerification = async (e) => {
+    e.preventDefault();
+    const cleaned = resendEmail.trim().toLowerCase();
+    if (!cleaned || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
+      setResendError('Masukkan alamat email yang valid.');
+      resendInputRef.current?.focus();
+      return;
+    }
+
+    setIsResending(true);
+    setResendError('');
+    setResendSuccess('');
+    try {
+      const res = await resendVerification(cleaned);
+      setResendSuccess(
+        res?.message || 'Jika email terdaftar dan belum terverifikasi, tautan verifikasi baru telah dikirim.'
+      );
+    } catch (err) {
+      setResendError(err?.message || 'Gagal mengirim ulang email verifikasi.');
+    } finally {
+      setIsResending(false);
+    }
+  };
 
   const handleVerify = async () => {
     if (!token) return;
@@ -106,12 +135,52 @@ const VerifyEmailPage = () => {
             <p className="text-[14px] text-zinc-600 dark:text-zinc-400 max-w-sm leading-relaxed">
               {message}
             </p>
-            <div className="pt-4 w-full flex flex-col gap-3">
+            <form onSubmit={handleResendVerification} noValidate className="pt-4 w-full text-left space-y-3 border-t border-zinc-200 dark:border-zinc-800">
+              <label htmlFor="resend-verification-email" className="block text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                Kirim Ulang Tautan Verifikasi
+              </label>
+              <input
+                ref={resendInputRef}
+                id="resend-verification-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                value={resendEmail}
+                onChange={(e) => {
+                  setResendEmail(e.target.value);
+                  if (resendError) setResendError('');
+                }}
+                aria-invalid={resendError ? 'true' : 'false'}
+                aria-describedby={resendError ? 'resend-email-error' : undefined}
+                placeholder="nama@email.com"
+                className="w-full px-4 py-3 text-base rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-white"
+              />
+              {resendError && (
+                <p id="resend-email-error" role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                  {resendError}
+                </p>
+              )}
+              {resendSuccess && (
+                <p role="status" className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  {resendSuccess}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={isResending}
+                className="w-full min-h-[44px] flex items-center justify-center gap-2 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 py-2.5 px-4 rounded-xl font-bold text-sm border-none cursor-pointer disabled:opacity-60"
+              >
+                {isResending ? <Loader2 size={16} className="animate-spin" /> : <Send size={15} />}
+                {isResending ? 'Mengirim...' : 'Kirim Ulang Email Verifikasi'}
+              </button>
+            </form>
+            <div className="pt-2 w-full flex flex-col gap-3">
               <Link to="/login" className="flex items-center justify-center gap-2 bg-primary text-white py-3 px-6 rounded-xl font-bold hover:bg-primary-dark transition-all text-[14px] shadow-lg shadow-primary/20">
                 Kembali ke Login
-              </Link>
-              <Link to="/register" className="text-[13px] font-semibold text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300 transition-colors">
-                Daftar Ulang Akun Baru
               </Link>
             </div>
           </>

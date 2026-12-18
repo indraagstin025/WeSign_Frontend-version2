@@ -27,10 +27,10 @@ export const useAvatarUpload = (onUpload, onClose) => {
       return;
     }
 
-    // 2. Validasi Ukuran (5MB)
-    const MAX_SIZE = 5 * 1024 * 1024;
+    // 2. Validasi Ukuran (2MB, sesuai batas backend)
+    const MAX_SIZE = 2 * 1024 * 1024;
     if (file.size > MAX_SIZE) {
-      setLocalError('Ukuran file terlalu besar. Maksimal 5 MB.');
+      setLocalError('Ukuran file terlalu besar. Maksimal 2 MB.');
       return;
     }
 

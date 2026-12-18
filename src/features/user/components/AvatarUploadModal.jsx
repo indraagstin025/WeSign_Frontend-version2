@@ -100,8 +100,8 @@ const AvatarUploadModal = ({ isOpen, onClose, onUpload, isUploading }) => {
             <div className="space-y-1">
               <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Persyaratan Upload</p>
               <ul className="text-xs text-zinc-600 dark:text-zinc-400 space-y-1">
-                <li>• Format: **JPG, PNG, WEBP**</li>
-                <li>• Ukuran Maksimal: **5 MB**</li>
+                <li>• Format: <strong>JPG, PNG, WEBP</strong></li>
+                <li>• Ukuran Maksimal: <strong>2 MB</strong></li>
               </ul>
             </div>
           </div>
