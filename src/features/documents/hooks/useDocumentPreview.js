@@ -136,7 +136,7 @@ export const useDocumentPreview = () => {
       handleDownload,
       handleBack,
       toggleAuditTrail,
-      openInNewTab: () => window.open(url, '_blank'),
+      openInNewTab: () => window.open(url, '_blank', 'noopener,noreferrer'),
       reload: () => window.location.reload(),
     }
   };

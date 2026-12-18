@@ -1,9 +1,33 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion as Motion } from 'framer-motion';
-import { FileText, MoreVertical, ArrowRight } from 'lucide-react';
+import { FileText, ArrowRight } from 'lucide-react';
 import { format, isValid, parseISO } from 'date-fns';
 
 const RecentDocuments = ({ documents, itemVariants }) => {
+  const navigate = useNavigate();
+
+  const openDocumentItem = (doc) => {
+    const type = String(doc?.type || '').toLowerCase();
+    const status = String(doc?.status || '').toLowerCase();
+    if (type === 'package') {
+      navigate(
+        status === 'draft' || status === 'partial_failure'
+          ? `/dashboard/packages/sign/${doc.id}`
+          : `/dashboard/packages/preview/${doc.id}`
+      );
+      return;
+    }
+    if (type === 'group' && doc?.groupId) {
+      navigate(
+        status === 'pending'
+          ? `/dashboard/groups/${doc.groupId}/documents/${doc.id}/sign`
+          : `/dashboard/groups/${doc.groupId}/documents/${doc.id}/preview`
+      );
+      return;
+    }
+    navigate(`/dashboard/documents/preview/${doc.id}`);
+  };
   const safeFormat = (dateValue, formatStr) => {
     try {
       if (!dateValue) return '-';
@@ -26,7 +50,11 @@ const RecentDocuments = ({ documents, itemVariants }) => {
         return 'bg-amber-50 text-amber-600 border border-amber-200';
       case 'rejected':
       case 'failed':
+      case 'partial_failure':
         return 'bg-rose-50 text-rose-600 border border-rose-200';
+      case 'expired':
+        return 'bg-orange-50 text-orange-600 border border-orange-200';
+      case 'archived':
       case 'draft':
         return 'bg-zinc-50 text-zinc-500 border border-zinc-200';
       default: return 'bg-zinc-50 text-zinc-500 border border-zinc-200';
@@ -40,6 +68,10 @@ const RecentDocuments = ({ documents, itemVariants }) => {
       case 'pending': return 'Pending';
       case 'finalizing': return 'Finalizing';
       case 'rejected': return 'Ditolak';
+      case 'failed': return 'Gagal';
+      case 'partial_failure': return 'Sebagian Gagal';
+      case 'expired': return 'Kedaluwarsa';
+      case 'archived': return 'Diarsipkan';
       case 'draft': return 'Draft';
       default: return 'Unknown';
     }
@@ -61,7 +93,11 @@ const RecentDocuments = ({ documents, itemVariants }) => {
     >
       <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-50 dark:border-zinc-800">
         <h3 className="text-sm font-bold text-zinc-900 dark:text-white">Recent Activity</h3>
-        <button className="text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 transition-colors bg-transparent border-none cursor-pointer flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => navigate('/dashboard/documents')}
+          className="text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 transition-colors bg-transparent border-none cursor-pointer flex items-center gap-1"
+        >
           View All <ArrowRight size={12} />
         </button>
       </div>
@@ -105,11 +141,12 @@ const RecentDocuments = ({ documents, itemVariants }) => {
                 </td>
                 <td className="px-3 py-3 text-right">
                   <div className="flex items-center justify-end gap-1.5">
-                    <button className="px-3 py-1 rounded-lg border border-emerald-500 text-[10px] font-semibold text-emerald-600 hover:bg-emerald-50 transition-all bg-transparent cursor-pointer">
+                    <button
+                      type="button"
+                      onClick={() => openDocumentItem(doc)}
+                      className="px-3 py-1 rounded-lg border border-emerald-500 text-[10px] font-semibold text-emerald-600 hover:bg-emerald-50 transition-all bg-transparent cursor-pointer"
+                    >
                       {normalizeStatus(doc.status) === 'pending' ? 'Review' : 'View'}
-                    </button>
-                    <button className="p-1 rounded-lg text-zinc-300 hover:text-zinc-600 dark:hover:text-white transition-colors bg-transparent border-none cursor-pointer">
-                      <MoreVertical size={14} />
                     </button>
                   </div>
                 </td>
@@ -131,7 +168,11 @@ const RecentDocuments = ({ documents, itemVariants }) => {
       </div>
 
       <div className="px-5 py-3 border-t border-zinc-50 dark:border-zinc-800">
-        <button className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 transition-all bg-transparent border-none cursor-pointer">
+        <button
+          type="button"
+          onClick={() => navigate('/dashboard/documents')}
+          className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 transition-all bg-transparent border-none cursor-pointer"
+        >
           View all documents <ArrowRight size={12} />
         </button>
       </div>

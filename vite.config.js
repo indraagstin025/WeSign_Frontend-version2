@@ -23,7 +23,16 @@ export default defineConfig({
             if (id.includes('react-pdf') || id.includes('pdfjs-dist')) {
               return 'pdf-vendor';
             }
-            if (id.includes('lucide-react') || id.includes('react-draggable')) {
+            if (id.includes('recharts') || id.includes('d3-') || id.includes('victory-vendor')) {
+              return 'charts-vendor';
+            }
+            if (id.includes('framer-motion') || id.includes('motion-')) {
+              return 'motion-vendor';
+            }
+            if (id.includes('socket.io-client') || id.includes('engine.io-client')) {
+              return 'socket-vendor';
+            }
+            if (id.includes('lucide-react') || id.includes('react-draggable') || id.includes('interactjs')) {
               return 'ui-vendor';
             }
             return 'vendor';

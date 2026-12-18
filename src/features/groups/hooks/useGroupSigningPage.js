@@ -194,7 +194,7 @@ export function useGroupSigningPage() {
   const goBackToGroup = () =>
     navigate(`/dashboard/groups/${groupId}`, { replace: true });
   const openFinalPdf = () => {
-    if (pdfUrl) window.open(pdfUrl, '_blank');
+    if (pdfUrl) window.open(pdfUrl, '_blank', 'noopener,noreferrer');
   };
 
   return {

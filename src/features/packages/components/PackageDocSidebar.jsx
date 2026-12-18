@@ -84,20 +84,26 @@ const PackageDocSidebar = ({
       </div>
 
       {/* Footer Info (Only for Signing Mode) */}
-      {!isReadOnly && (
-        <div className="p-4 border-t border-zinc-200 dark:border-white/5 bg-zinc-50 dark:bg-[#0b141a]">
-           <div className="flex items-center justify-between text-[9px] font-black text-zinc-400 dark:text-zinc-600 uppercase tracking-widest px-2">
-              <span>Kemajuan</span>
-              <span>{Object.keys(signaturesMap).length}/{documents.length} TTD</span>
-           </div>
-           <div className="mt-2 w-full h-1 bg-zinc-200 dark:bg-white/5 rounded-full overflow-hidden">
-              <div 
-                className="h-full bg-emerald-500 transition-all duration-700 ease-out" 
-                style={{ width: `${(Object.keys(signaturesMap).length / documents.length) * 100}%` }}
-              />
-           </div>
-        </div>
-      )}
+      {!isReadOnly && (() => {
+        const signedDocCount = Object.values(signaturesMap).filter(
+          (list) => Array.isArray(list) && list.length > 0
+        ).length;
+        const progressPct = documents.length > 0 ? Math.min(100, (signedDocCount / documents.length) * 100) : 0;
+        return (
+          <div className="p-4 border-t border-zinc-200 dark:border-white/5 bg-zinc-50 dark:bg-[#0b141a]">
+             <div className="flex items-center justify-between text-[9px] font-black text-zinc-400 dark:text-zinc-600 uppercase tracking-widest px-2">
+                <span>Kemajuan</span>
+                <span>{signedDocCount}/{documents.length} TTD</span>
+             </div>
+             <div className="mt-2 w-full h-1 bg-zinc-200 dark:bg-white/5 rounded-full overflow-hidden">
+                <div 
+                  className="h-full bg-emerald-500 transition-all duration-700 ease-out" 
+                  style={{ width: `${progressPct}%` }}
+                />
+             </div>
+          </div>
+        );
+      })()}
     </aside>
   );
 };

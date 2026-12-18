@@ -71,7 +71,7 @@ const DocumentInfoModal = ({ isOpen, onClose, document, onViewFile, onDownload }
             </div>
             <div className="space-y-4">
               <InfoRow icon={<Clock size={14} />} label="Diunggah Pada" value={helpers.formatDate(document.createdAt)} />
-              <InfoRow icon={<User size={14} />} label="Pemilik" value={document.user?.name || document.userId} />
+              <InfoRow icon={<User size={14} />} label="Pemilik" value={document.user?.name || document.owner?.name || 'Pemilik Dokumen'} />
               <InfoRow label="Total Versi" value={document.versions?.length || 1} />
             </div>
           </div>
@@ -100,7 +100,9 @@ const DocumentInfoModal = ({ isOpen, onClose, document, onViewFile, onDownload }
                         <td className="px-4 py-3">
                           <div className="flex flex-col">
                             <span className="font-bold text-zinc-900 dark:text-white">{req.user?.name || 'Unknown User'}</span>
-                            <span className="text-[10px] sm:text-xs text-zinc-500 dark:text-zinc-500">{req.user?.email}</span>
+                            {req.user?.email && (
+                              <span className="text-[10px] sm:text-xs text-zinc-500 dark:text-zinc-500">{req.user.email}</span>
+                            )}
                           </div>
                         </td>
                         <td className="px-4 py-3">
@@ -134,22 +136,29 @@ const DocumentInfoModal = ({ isOpen, onClose, document, onViewFile, onDownload }
                 <h4 className="text-sm font-bold text-zinc-900 dark:text-white uppercase tracking-wider">Riwayat Versi</h4>
               </div>
               <div className="space-y-2">
-                {document.versions.map((v, idx) => (
-                  <div key={v.id} className="flex items-center justify-between p-3 bg-zinc-50 dark:bg-zinc-800/30 rounded-xl border border-zinc-100 dark:border-zinc-800 group hover:border-primary/30 transition-all">
-                    <div className="flex items-center gap-3">
-                      <div className="text-xs font-bold text-zinc-400 w-6">v{document.versions.length - idx}</div>
-                      <div className="text-xs text-zinc-600 dark:text-zinc-400">{helpers.formatDate(v.createdAt)}</div>
+                {document.versions.map((v, idx) => {
+                  const versionLabel = v.versionNumber || (document.versions.length - idx);
+                  const isCurrent = document.currentVersionId && String(v.id) === String(document.currentVersionId);
+                  return (
+                    <div key={v.id} className="flex items-center justify-between p-3 bg-zinc-50 dark:bg-zinc-800/30 rounded-xl border border-zinc-100 dark:border-zinc-800 group hover:border-primary/30 transition-all">
+                      <div className="flex items-center gap-3">
+                        <div className="text-xs font-bold text-zinc-400 w-6">v{versionLabel}</div>
+                        <div className="text-xs text-zinc-600 dark:text-zinc-400">
+                          {v.createdAt ? helpers.formatDate(v.createdAt) : (isCurrent ? 'Versi Aktif' : 'Arsip Versi')}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onDownload(document.id, v.id)}
+                        className="p-1.5 text-primary hover:bg-primary/10 rounded-lg transition-colors border-none bg-transparent cursor-pointer"
+                        title="Unduh Versi Ini"
+                        aria-label={`Unduh versi ${versionLabel}`}
+                      >
+                        <Download size={14} />
+                      </button>
                     </div>
-                    <button
-                      onClick={() => onDownload(document.id, v.id)}
-                      className="p-1.5 text-primary hover:bg-primary/10 rounded-lg transition-colors border-none bg-transparent cursor-pointer"
-                      title="Unduh Versi Ini"
-                      aria-label={`Unduh versi ${document.versions.length - idx}`}
-                    >
-                      <Download size={14} />
-                    </button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

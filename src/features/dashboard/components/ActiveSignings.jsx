@@ -1,9 +1,24 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion as Motion } from 'framer-motion';
 import { FileSignature, Package, UserCircle, ArrowRight } from 'lucide-react';
 
 const ActiveSignings = ({ signings, itemVariants }) => {
+  const navigate = useNavigate();
   const displaySignings = Array.isArray(signings) ? signings : [];
+
+  const openActionItem = (item) => {
+    const type = String(item?.type || '').toLowerCase();
+    if (type === 'package') {
+      navigate(`/dashboard/packages/sign/${item.id}`);
+      return;
+    }
+    if (type === 'group' && item?.groupId) {
+      navigate(`/dashboard/groups/${item.groupId}/documents/${item.id}/sign`);
+      return;
+    }
+    navigate(`/dashboard/documents/sign/${item.id}`);
+  };
 
   const getTypeLabel = (type) => {
     switch (String(type || '').toLowerCase()) {
@@ -27,7 +42,11 @@ const ActiveSignings = ({ signings, itemVariants }) => {
     >
       <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-50 dark:border-zinc-800">
         <h3 className="text-sm font-bold text-zinc-900 dark:text-white">Perlu Ditandatangani</h3>
-        <button className="text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 transition-colors bg-transparent border-none cursor-pointer flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => navigate('/dashboard/documents')}
+          className="text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 transition-colors bg-transparent border-none cursor-pointer flex items-center gap-1"
+        >
           View All <ArrowRight size={12} />
         </button>
       </div>
@@ -46,7 +65,11 @@ const ActiveSignings = ({ signings, itemVariants }) => {
                   <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-700">
                     {getStatusLabel(item)}
                   </span>
-                  <button className="shrink-0 rounded-lg border border-emerald-500 px-3 py-1 text-[10px] font-semibold text-emerald-600 hover:bg-emerald-50 transition-colors bg-transparent">
+                  <button
+                    type="button"
+                    onClick={() => openActionItem(item)}
+                    className="shrink-0 rounded-lg border border-emerald-500 px-3 py-1 text-[10px] font-semibold text-emerald-600 hover:bg-emerald-50 transition-colors bg-transparent cursor-pointer"
+                  >
                     Buka
                   </button>
                 </div>

@@ -111,7 +111,7 @@ export function useGroupDocumentPreviewPage() {
   const handleRetry = () => loadData();
   const goBackToGroup = () => navigate(`/dashboard/groups/${groupId}`);
   const openInNewTab = () => {
-    if (pdfUrl) window.open(pdfUrl, '_blank');
+    if (pdfUrl) window.open(pdfUrl, '_blank', 'noopener,noreferrer');
   };
   const closeStatusModal = () =>
     setStatusModal((prev) => ({ ...prev, isOpen: false }));

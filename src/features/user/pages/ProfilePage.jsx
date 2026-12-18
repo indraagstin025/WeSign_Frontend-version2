@@ -197,6 +197,13 @@ const ProfilePage = () => {
                                         onChange={(e) => handleInputChange('title', e.target.value)}
                                         error={fieldErrors.title}
                                     />
+                                    <FormInput 
+                                        label="Perusahaan / Instansi" 
+                                        value={formData.company} 
+                                        placeholder="Contoh: PT WeSign Indonesia" 
+                                        onChange={(e) => handleInputChange('company', e.target.value)}
+                                        error={fieldErrors.company}
+                                    />
                                     <div className="md:col-span-2">
                                         <FormInput 
                                             label="Alamat / Kantor" 

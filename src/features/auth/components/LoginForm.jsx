@@ -18,12 +18,15 @@ const LoginForm = () => {
     <form onSubmit={actions.handleLogin} className="flex flex-col gap-3">
       
       {/* Error Banner - More Compact */}
-      <div className={`transition-all duration-300 overflow-hidden ${state.error ? 'max-h-24 opacity-100' : 'max-h-0 opacity-0'}`}>
-        <div className="bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-800/50 text-red-600 dark:text-red-400 rounded-2xl px-4 py-2.5 text-[13px] font-medium flex items-start gap-2.5 mb-1">
-          <span className="shrink-0 text-sm">⚠️</span>
+      {state.error && (
+        <div
+          role="alert"
+          className="bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-800/50 text-red-600 dark:text-red-400 rounded-2xl px-4 py-2.5 text-[13px] font-medium flex items-start gap-2.5 mb-1"
+        >
+          <span className="shrink-0 text-sm" aria-hidden="true">⚠️</span>
           <span className="leading-relaxed">{state.error}</span>
         </div>
-      </div>
+      )}
 
       {/* Input Email Group */}
       <div className="flex flex-col gap-1.5 text-left">

@@ -20,9 +20,10 @@ const log = createLogger('apiUpload');
 function getUploadErrorMessage(code, status, originalMessage) {
   const codeMessages = {
     SUPABASE_ERROR: 'Gagal mengunggah berkas ke penyimpanan. Layanan penyimpanan sedang tidak tersedia, silakan coba beberapa saat lagi.',
-    FILE_TOO_LARGE: 'Ukuran berkas terlalu besar. Periksa batas ukuran upload.',
-    INVALID_FILE_TYPE: 'Format berkas tidak didukung. Gunakan format yang sesuai (PDF, dll).',
-    QUOTA_EXCEEDED: 'Kuota upload Anda sudah penuh. Hapus dokumen lama atau upgrade akun.',
+    FILE_TOO_LARGE: originalMessage || 'Ukuran berkas terlalu besar. Periksa batas ukuran upload.',
+    LIMIT_FILE_SIZE: originalMessage || 'Ukuran berkas terlalu besar. Periksa batas ukuran upload.',
+    INVALID_FILE_TYPE: originalMessage || 'Format berkas tidak didukung.',
+    QUOTA_EXCEEDED: originalMessage || 'Kuota upload Anda sudah penuh. Hapus dokumen lama yang tidak diperlukan.',
     VALIDATION_ERROR: originalMessage || 'Data yang dikirimkan tidak valid.',
   };
   if (code && codeMessages[code]) return codeMessages[code];

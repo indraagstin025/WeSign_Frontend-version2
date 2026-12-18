@@ -14,15 +14,15 @@ const faqs = [
   },
   {
     question: "Apakah saya perlu membayar untuk menandatangani dokumen?",
-    answer: "Tidak, sebagai penerima dokumen, Anda dapat menandatangani dokumen secara gratis tanpa perlu berlangganan. Biaya hanya dikenakan kepada pengirim dokumen (Document Owner)."
+    answer: "Tidak. Saat ini seluruh fitur WeSign — termasuk tanda tangan personal, paket tanda tangan, kolaborasi grup, dan verifikasi QR publik — dapat digunakan gratis dalam batas kuota akun standar."
   },
   {
     question: "Dapatkah saya menggunakan WeSign di perangkat seluler?",
     answer: "Tentu! WeSign dirancang dengan pendekatan Mobile-First. Anda dapat meninjau dan menandatangani dokumen langsung dari browser smartphone Anda tanpa perlu mengunduh aplikasi tambahan."
   },
   {
-    question: "Apakah ada batasan jumlah dokumen yang bisa saya kirim?",
-    answer: "Batasan pengiriman dokumen bergantung pada paket yang Anda pilih. Paket 'Starter' kami memberikan kuota yang cukup untuk kebutuhan UMKM, sementara paket 'Business' menawarkan kuota yang lebih besar dan fitur tim."
+    question: "Apakah ada batasan jumlah dokumen yang bisa saya simpan atau kirim?",
+    answer: "Setiap akun aktif memiliki kuota standar hingga 200 dokumen personal, 10 grup kolaborasi (hingga 25 anggota dan 100 dokumen per grup), serta hingga 5 dokumen per paket tanda tangan (maksimal 10 MB per file PDF)."
   }
 ];
 

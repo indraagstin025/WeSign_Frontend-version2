@@ -1,9 +1,11 @@
 import React from 'react';
+import { toast } from 'react-toastify';
 import UploadDocModal from './UploadDocModal';
 import DocumentInfoModal from './DocumentInfoModal';
 import EditDocModal from './EditDocModal';
 import VersionHistoryModal from './VersionHistoryModal';
 import ConfirmModal from '../../../components/ui/ConfirmModal';
+import { getVersionFile } from '../api/docService';
 
 /**
  * @component DocumentModals
@@ -24,7 +26,22 @@ const DocumentModals = ({ modals, actions }) => {
         onClose={() => modals.info.setOpen(null)}
         document={modals.info.data}
         onViewFile={(doc) => actions.handleAction('view', doc)}
-        onDownload={(docId) => actions.handleAction('download', { id: docId })}
+        onDownload={async (docId, versionId) => {
+          if (!versionId) {
+            actions.handleAction('download', { id: docId });
+            return;
+          }
+          try {
+            const res = await getVersionFile(docId, versionId, 'download');
+            if (res?.data?.url) {
+              window.open(res.data.url, '_blank', 'noopener,noreferrer');
+            } else {
+              throw new Error('URL unduhan versi tidak tersedia.');
+            }
+          } catch (err) {
+            toast.error(err?.message || 'Gagal mengunduh versi dokumen.');
+          }
+        }}
       />
 
       <EditDocModal

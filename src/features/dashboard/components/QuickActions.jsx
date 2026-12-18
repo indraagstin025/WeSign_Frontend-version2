@@ -1,8 +1,11 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { PenTool, Package, Users, Files, ChevronRight } from 'lucide-react';
+import { PenTool, Package, Users, UserCircle, ChevronRight } from 'lucide-react';
 
 const QuickActions = ({ itemVariants }) => {
+  const navigate = useNavigate();
+
   const actions = [
     {
       title: 'Personal Sign',
@@ -10,6 +13,7 @@ const QuickActions = ({ itemVariants }) => {
       icon: <PenTool size={18} />,
       iconBg: 'bg-emerald-50 dark:bg-emerald-500/10',
       iconColor: 'text-emerald-600',
+      to: '/dashboard/documents',
     },
     {
       title: 'Create Package',
@@ -17,6 +21,7 @@ const QuickActions = ({ itemVariants }) => {
       icon: <Package size={18} />,
       iconBg: 'bg-emerald-50 dark:bg-emerald-500/10',
       iconColor: 'text-emerald-600',
+      to: '/dashboard/packages',
     },
     {
       title: 'Create Group',
@@ -24,13 +29,15 @@ const QuickActions = ({ itemVariants }) => {
       icon: <Users size={18} />,
       iconBg: 'bg-emerald-50 dark:bg-emerald-500/10',
       iconColor: 'text-emerald-600',
+      to: '/dashboard/groups',
     },
     {
-      title: 'Templates',
-      desc: 'Use templates for frequent documents',
-      icon: <Files size={18} />,
+      title: 'Profile & Quota',
+      desc: 'Kelola profil akun dan pantau kuota',
+      icon: <UserCircle size={18} />,
       iconBg: 'bg-emerald-50 dark:bg-emerald-500/10',
       iconColor: 'text-emerald-600',
+      to: '/dashboard/profile',
     },
   ];
 
@@ -47,6 +54,8 @@ const QuickActions = ({ itemVariants }) => {
         {actions.map((action, i) => (
           <button
             key={i}
+            type="button"
+            onClick={() => navigate(action.to)}
             className="p-4 text-left flex flex-col gap-2.5 hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30 transition-colors bg-transparent border-none cursor-pointer group"
           >
             <div className="flex items-center justify-between">

@@ -294,7 +294,9 @@ export const useSignPackage = (packageId) => {
 
     const handleSubmit = async () => {
     if (submitInFlightRef.current) return;
-    const allDocIds = Object.keys(signaturesMap);
+    const allDocIds = Object.keys(signaturesMap).filter(
+      (id) => Array.isArray(signaturesMap[id]) && signaturesMap[id].length > 0
+    );
     if (allDocIds.length === 0) {
       setStatusModal({
         isOpen: true,

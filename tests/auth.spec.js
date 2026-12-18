@@ -24,8 +24,8 @@ test.describe('Keamanan & Autentikasi WeSign', () => {
     // Klik tombol Masuk
     await page.click('button[type="submit"]');
     
-    // Pastikan loading muncul sebentar lalu error muncul
-    const errorAlert = page.locator('.bg-red-50'); // Selector untuk error alert yang kita buat
+    // Pastikan pesan error tampil via role alert semantik
+    const errorAlert = page.getByRole('alert');
     await expect(errorAlert).toBeVisible();
   });
 

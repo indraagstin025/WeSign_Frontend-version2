@@ -31,6 +31,9 @@ export const LOCAL_API_URL = "http://localhost:3000/api";
 export const PRODUCTION_API_URL = "https://wesign-backend-production.up.railway.app/api";
 
 function isValidUrl(value) {
+  if (typeof value === "string" && value.startsWith("/")) {
+    return true;
+  }
   try {
     new URL(value);
     return true;
@@ -40,6 +43,9 @@ function isValidUrl(value) {
 }
 
 function isLocalhostUrl(value) {
+  if (typeof value === "string" && value.startsWith("/")) {
+    return false;
+  }
   try {
     const { hostname } = new URL(value);
     return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "0.0.0.0";
@@ -54,7 +60,7 @@ function resolveApiBaseUrl() {
 
   let resolved;
   if (typeof envUrl === "string" && envUrl.trim() !== "") {
-    resolved = envUrl.trim().replace(/\/+$/, "");
+    resolved = envUrl.trim().replace(/\/+$/, "") || "/api";
   } else {
     resolved = isProduction ? PRODUCTION_API_URL : LOCAL_API_URL;
   }
@@ -69,11 +75,22 @@ function resolveApiBaseUrl() {
   if (isProduction && isLocalhostUrl(resolved)) {
     throw new Error(
       `[env] Production build TIDAK BOLEH pakai localhost API: "${resolved}". ` +
-      `Set VITE_API_URL ke production URL atau biarkan default (PRODUCTION_API_URL).`
+      `Set VITE_API_URL ke production URL atau "/api" (same-origin proxy).`
     );
   }
 
   return resolved;
+}
+
+function resolveSocketUrl(apiBaseUrl) {
+  const envSocketUrl = import.meta.env?.VITE_SOCKET_URL;
+  if (typeof envSocketUrl === "string" && envSocketUrl.trim() !== "") {
+    return envSocketUrl.trim().replace(/\/+$/, "");
+  }
+  if (apiBaseUrl.startsWith("/")) {
+    return (import.meta.env.MODE === "production" ? PRODUCTION_API_URL : LOCAL_API_URL).replace(/\/api\/?$/, "");
+  }
+  return apiBaseUrl.replace(/\/api\/?$/, "");
 }
 
 /**
@@ -84,4 +101,4 @@ export const API_BASE_URL = resolveApiBaseUrl();
 /**
  * Origin server (tanpa suffix `/api`) — dipakai oleh Socket.IO client.
  */
-export const SOCKET_URL = API_BASE_URL.replace(/\/api\/?$/, "");
+export const SOCKET_URL = resolveSocketUrl(API_BASE_URL);

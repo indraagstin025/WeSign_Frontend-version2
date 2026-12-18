@@ -18,6 +18,7 @@ export const useUserProfile = () => {
         email: user?.email || '',
         phoneNumber: user?.phoneNumber || user?.phone || '',
         title: user?.title || '',
+        company: user?.company || '',
         address: user?.address || ''
     });
 
@@ -49,6 +50,7 @@ export const useUserProfile = () => {
                 email: user.email || '',
                 phoneNumber: user.phoneNumber || user.phone || '',
                 title: user.title || '',
+                company: user.company || '',
                 address: user.address || ''
             });
         }
@@ -103,6 +105,9 @@ export const useUserProfile = () => {
         else if (name.length > 100) errors.name = "Nama maksimal 100 karakter.";
 
         if (title && title.length > 100) errors.title = "Jabatan maksimal 100 karakter.";
+        if (formData.company?.trim() && formData.company.trim().length > 150) {
+            errors.company = "Nama perusahaan maksimal 150 karakter.";
+        }
         if (address && address.length > 500) errors.address = "Alamat maksimal 500 karakter.";
 
         if (phone && !/^(?:\+62|62|0)8[1-9][0-9]{6,11}$/.test(phone)) {
@@ -218,6 +223,7 @@ export const useUserProfile = () => {
                 name: formData.name?.trim(),
                 ...(formData.phoneNumber?.trim() ? { phoneNumber: formData.phoneNumber.trim() } : {}),
                 ...(formData.title?.trim() ? { title: formData.title.trim() } : {}),
+                ...(formData.company?.trim() ? { company: formData.company.trim() } : {}),
                 ...(formData.address?.trim() ? { address: formData.address.trim() } : {}),
             };
             const response = await updateProfile(payload);
