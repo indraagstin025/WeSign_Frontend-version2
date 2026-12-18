@@ -7,6 +7,7 @@ import {
   getMyTrashPackages,
   restoreMyPackage,
   hardDeleteMyPackage,
+  downloadPackageZip,
 } from '../api/packageService';
 import { SEARCH_DEBOUNCE_MS } from '../constants/layout';
 
@@ -202,7 +203,16 @@ export const usePackages = () => {
         navigate(`/dashboard/packages/preview/${pkg.id}`);
         break;
       case 'download':
-        toast.info('Fitur download zip paket akan segera hadir.');
+        if (pkg.status?.toLowerCase() !== 'completed') {
+          toast.warning('Paket harus selesai ditandatangani sebelum bisa diunduh.');
+          return;
+        }
+        try {
+          toast.info('Menyiapkan ZIP paket...', { autoClose: 2000 });
+          await downloadPackageZip(pkg.id, pkg.title || 'paket-wesign');
+        } catch (err) {
+          toast.error(err.message || 'Gagal mengunduh paket.');
+        }
         break;
       case 'delete':
         setDeletePkg(pkg);

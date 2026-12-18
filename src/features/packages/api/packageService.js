@@ -1,5 +1,7 @@
 import { apiFetch } from '../../../services/api';
 import { apiUpload } from '../../../services/apiUpload';
+import { API_BASE_URL } from '@/config/env';
+import sessionManager from '@/services/sessionManager';
 
 /**
  * Upload Multiple Documents to create a new Package
@@ -257,6 +259,58 @@ export async function deletePackage(packageId) {
   });
   invalidatePackageCache(packageId);
   return result;
+}
+
+/**
+ * Unduh seluruh dokumen paket (completed) sebagai ZIP.
+ * Memakai fetch langsung karena respons berupa blob (bukan JSON). Cookie sesi
+ * ikut terkirim; bila 401, sesi di-refresh sekali lalu diulang.
+ *
+ * @param {string} packageId
+ * @param {string} [fallbackTitle]
+ */
+export async function downloadPackageZip(packageId, fallbackTitle = 'paket-wesign') {
+  if (!packageId) throw new Error('packageId required');
+
+  const doFetch = () =>
+    fetch(`${API_BASE_URL}/packages/${packageId}/download-zip`, {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: { Accept: 'application/zip' },
+    });
+
+  let response = await doFetch();
+  if (response.status === 401) {
+    await sessionManager.refreshSession();
+    response = await doFetch();
+  }
+
+  if (!response.ok) {
+    let message = 'Gagal mengunduh paket.';
+    try {
+      const data = await response.json();
+      message = data?.message || message;
+    } catch { /* body bukan JSON */ }
+    throw new Error(message);
+  }
+
+  const blob = await response.blob();
+  let filename = `${String(fallbackTitle).replace(/[\\/:*?"<>|]+/g, '_')}.zip`;
+  const disposition = response.headers.get('Content-Disposition') || '';
+  const match = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+  if (match) {
+    try { filename = decodeURIComponent(match[1]); } catch { /* pakai fallback */ }
+  }
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 // ── Trash (Soft Delete) — User Self-Service ──────────────────────────────

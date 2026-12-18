@@ -17,6 +17,7 @@ import { Document, Page } from 'react-pdf';
 
 import { usePackagePreview } from '../hooks/usePackagePreview';
 import { getDocumentFile } from '../../documents/api/docService';
+import { downloadPackageZip } from '../api/packageService';
 
 // Styles
 import 'react-pdf/dist/Page/AnnotationLayer.css';
@@ -90,6 +91,20 @@ const PackagePreviewPage = () => {
     }
   };
 
+  const [isZipping, setIsZipping] = useState(false);
+  const handleDownloadZip = async () => {
+    if (isZipping) return;
+    setIsZipping(true);
+    try {
+      await downloadPackageZip(id, packageData?.title || 'paket-wesign');
+    } catch (err) {
+      toast.error(err?.message || 'Gagal mengunduh paket.');
+    } finally {
+      setIsZipping(false);
+    }
+  };
+  const isPackageCompleted = String(packageData?.status || '').toLowerCase() === 'completed';
+
   if (loading) {
     return (
       <div className="fixed inset-0 bg-zinc-50 dark:bg-zinc-950 flex flex-col items-center justify-center space-y-4 z-[100]">
@@ -159,6 +174,16 @@ const PackagePreviewPage = () => {
                   <Download size={16} />
                   <span className="hidden sm:inline">Unduh Dokumen</span>
               </button>
+              {isPackageCompleted && (
+                <button
+                  onClick={handleDownloadZip}
+                  disabled={isZipping}
+                  className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed rounded-xl text-xs font-bold text-white transition-all border-none cursor-pointer"
+                >
+                  <Download size={16} />
+                  <span className="hidden sm:inline">{isZipping ? 'Menyiapkan ZIP...' : 'Unduh Paket (.zip)'}</span>
+                </button>
+              )}
               <div className="h-6 w-px bg-zinc-200 dark:bg-white/10 hidden sm:block" />
               <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shrink-0">
                   <FileText size={20} />
