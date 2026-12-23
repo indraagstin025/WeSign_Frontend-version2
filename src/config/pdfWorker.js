@@ -30,11 +30,13 @@ const isDefaultWorkerSrc =
   currentWorkerSrc === 'pdf.worker.mjs' ||
   currentWorkerSrc.endsWith('/pdf.worker.mjs');
 
+const resolvedWorkerUrl = `${pdfWorkerUrl}${pdfWorkerUrl.includes('?') ? '&' : '?'}v=2`;
+
 // PDF.js bisa memasang default "pdf.worker.mjs" lebih dulu di dev. URL itu
 // tidak ada di Vite, jadi harus dioverride ke asset hasil resolve `?url`.
 // Tetap idempotent: jangan re-assign kalau sudah pakai URL yang benar.
-if (isDefaultWorkerSrc || currentWorkerSrc !== pdfWorkerUrl) {
-  pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+if (isDefaultWorkerSrc || currentWorkerSrc !== resolvedWorkerUrl) {
+  pdfjs.GlobalWorkerOptions.workerSrc = resolvedWorkerUrl;
 }
 
 export { pdfjs };
