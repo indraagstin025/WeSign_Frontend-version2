@@ -272,10 +272,10 @@ const VerifySignaturePage = () => {
                         id="verify-access-code"
                         name="accessCode"
                         type="text"
-                        inputMode="numeric"
+                        inputMode="text"
                         autoComplete="one-time-code"
                         autoCorrect="off"
-                        autoCapitalize="none"
+                        autoCapitalize="characters"
                         spellCheck={false}
                         enterKeyHint="done"
                         required
